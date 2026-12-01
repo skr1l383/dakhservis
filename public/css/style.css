@@ -150,4 +150,15 @@ h2 { font-size: 18px; margin: 0 0 12px; }
   border: 1px solid var(--line);
 }
 
+.date-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.date-bar > div { flex: 1 1 180px; }
+.date-bar label { margin-top: 0; }
+
 [hidden] { display: none !important; }

@@ -185,13 +185,15 @@ async function start() {
 
   const listView = document.getElementById('list-view')
   const detailView = document.getElementById('detail-view')
+  const dateInput = document.getElementById('inspection-date')
+  const todayBtn = document.getElementById('today-btn')
   const daySubtitle = document.getElementById('day-subtitle')
   const listStatus = document.getElementById('list-status')
   const listContainer = document.getElementById('inspections-list')
   const detailContainer = document.getElementById('inspection-detail')
   const backButton = document.getElementById('back-to-list')
 
-  daySubtitle.textContent = `На сьогодні (${formatDate(todayLocalYmd())})`
+  dateInput.value = todayLocalYmd()
 
   async function openDetail(id) {
     listView.hidden = true
@@ -208,18 +210,33 @@ async function start() {
   async function loadList() {
     detailView.hidden = true
     listView.hidden = false
+    const selectedDate = dateInput.value || todayLocalYmd()
+    const isToday = selectedDate === todayLocalYmd()
+    daySubtitle.textContent = isToday
+      ? `На сьогодні (${formatDate(selectedDate)})`
+      : `На ${formatDate(selectedDate)}`
+
     listStatus.textContent = 'Завантаження…'
     listStatus.className = 'muted'
     try {
-      const items = await api('GET', '/api/inspector/inspections')
+      const items = await api('GET', `/api/inspector/inspections?date=${encodeURIComponent(selectedDate)}`)
       listContainer.replaceChildren(...items.map((item) => renderInspectionCard(item, openDetail)))
-      listStatus.textContent = items.length ? '' : 'На сьогодні оглядів немає'
+      listStatus.textContent = items.length
+        ? ''
+        : isToday
+          ? 'На сьогодні оглядів немає'
+          : 'На обрану дату оглядів немає'
     } catch (err) {
       listStatus.textContent = err.message
       listStatus.className = 'form-error'
     }
   }
 
+  dateInput.addEventListener('change', loadList)
+  todayBtn.addEventListener('click', () => {
+    dateInput.value = todayLocalYmd()
+    loadList()
+  })
   backButton.addEventListener('click', loadList)
   await loadList()
 }
