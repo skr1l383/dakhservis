@@ -31,3 +31,5 @@ export const PHOTO_KIND = {
   REQUEST: 'request',
   RESULT: 'result',
 } as const
+
+export const MAX_INSPECTIONS_PER_DAY = 4
