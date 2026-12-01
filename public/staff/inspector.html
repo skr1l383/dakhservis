@@ -13,11 +13,18 @@
     <button type="button" class="secondary" id="logout">Вийти</button>
   </header>
   <main id="app">
-    <h1>Мої огляди</h1>
+    <section id="list-view">
+      <h1>Мої огляди</h1>
+      <p id="day-subtitle" class="muted"></p>
+      <p id="list-status" class="muted">Завантаження…</p>
+      <div id="inspections-list"></div>
+    </section>
+
+    <section id="detail-view" hidden>
+      <p><button type="button" class="secondary" id="back-to-list">← До списку</button></p>
+      <div id="inspection-detail"></div>
+    </section>
   </main>
-  <script type="module">
-    import { initStaffPage } from '/js/staff.js'
-    initStaffPage()
-  </script>
+  <script type="module" src="/js/pages/inspector.js"></script>
 </body>
 </html>

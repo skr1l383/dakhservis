@@ -84,3 +84,30 @@ export function assignRequest(id: number, inspectorId: number, inspectionDate: s
     )
     .run(STATUS.ASSIGNED, inspectorId, inspectionDate, id)
 }
+
+export function listInspectorInspections(inspectorId: number, inspectionDate: string): DispatcherRequestRow[] {
+  return getDb()
+    .prepare(
+      `SELECT r.*, u.name AS inspector_name
+       FROM requests r
+       LEFT JOIN users u ON u.id = r.inspector_id
+       WHERE r.inspector_id = ?
+         AND r.inspection_date = ?
+         AND r.status IN (?, ?)
+       ORDER BY r.is_urgent DESC, r.created_at ASC, r.id ASC`,
+    )
+    .all(inspectorId, inspectionDate, STATUS.ASSIGNED, STATUS.INSPECTED) as unknown as DispatcherRequestRow[]
+}
+
+export function findInspectorInspectionById(id: number, inspectorId: number): DispatcherRequestRow | undefined {
+  return getDb()
+    .prepare(
+      `SELECT r.*, u.name AS inspector_name
+       FROM requests r
+       LEFT JOIN users u ON u.id = r.inspector_id
+       WHERE r.id = ?
+         AND r.inspector_id = ?
+         AND r.status IN (?, ?)`,
+    )
+    .get(id, inspectorId, STATUS.ASSIGNED, STATUS.INSPECTED) as DispatcherRequestRow | undefined
+}
