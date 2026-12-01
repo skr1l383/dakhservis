@@ -6,6 +6,7 @@ import { requireRole } from '../middleware/requireRole.ts'
 import { authRoutes } from './authRoutes.ts'
 import { dispatcherRoutes } from './dispatcherRoutes.ts'
 import { inspectorRoutes } from './inspectorRoutes.ts'
+import { photoRoutes } from './photoRoutes.ts'
 
 export const apiRoutes = Router()
 
@@ -13,4 +14,5 @@ apiRoutes.use('/auth', authRoutes)
 // Перевірка входу і ролі стоїть на всій групі: новий маршрут не може випадково лишитися без неї
 apiRoutes.use('/dispatcher', authenticate, requireRole(ROLE.DISPATCHER), dispatcherRoutes)
 apiRoutes.use('/inspector', authenticate, requireRole(ROLE.INSPECTOR), inspectorRoutes)
+apiRoutes.use('/photos', authenticate, photoRoutes)
 apiRoutes.use(notFoundHandler)
