@@ -229,7 +229,60 @@ function renderResultForm(item, onUpdated) {
   return card
 }
 
-function renderDetail(item, onUpdated) {
+function renderMissedForm(item, onMissed) {
+  const card = el('section', 'card')
+  card.append(el('h2', '', 'Огляд не відбувся'))
+
+  const form = document.createElement('form')
+  form.noValidate = true
+
+  const commentLabel = el('label', '', 'Причина (обовʼязково)')
+  commentLabel.htmlFor = 'missed-comment'
+  const commentInput = document.createElement('textarea')
+  commentInput.id = 'missed-comment'
+  commentInput.name = 'comment'
+  const commentErr = el('p', 'field-error')
+  commentErr.dataset.errorFor = 'comment'
+  commentErr.hidden = true
+
+  const submitBtn = el('button', 'secondary', 'Огляд не відбувся')
+  submitBtn.type = 'submit'
+  const btnWrap = el('p')
+  btnWrap.append(submitBtn)
+
+  const formErr = el('p', 'form-error')
+  formErr.hidden = true
+
+  form.append(commentLabel, commentInput, commentErr, btnWrap, formErr)
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    clearFieldErrors(form)
+    formErr.textContent = ''
+    formErr.hidden = true
+
+    submitBtn.disabled = true
+    try {
+      await api('POST', `/api/inspector/inspections/${item.id}/missed`, {
+        comment: commentInput.value,
+      })
+      onMissed()
+    } catch (err) {
+      const msg = showFieldErrors(form, err)
+      if (msg) {
+        formErr.textContent = msg
+        formErr.hidden = false
+      }
+    } finally {
+      submitBtn.disabled = false
+    }
+  })
+
+  card.append(form)
+  return card
+}
+
+function renderDetail(item, onUpdated, onMissed) {
   const frag = document.createDocumentFragment()
 
   const card = el('section', `card${item.isUrgent ? ' urgent' : ''}`)
@@ -256,6 +309,7 @@ function renderDetail(item, onUpdated) {
 
   if (item.status === 'assigned') {
     frag.append(renderResultForm(item, onUpdated))
+    frag.append(renderMissedForm(item, onMissed))
   } else if (item.status === 'inspected') {
     const resCard = el('section', 'card')
     resCard.append(el('h2', '', 'Результат огляду'))
@@ -299,7 +353,7 @@ async function start() {
   dateInput.value = todayLocalYmd()
 
   function showDetailData(item) {
-    detailContainer.replaceChildren(renderDetail(item, showDetailData))
+    detailContainer.replaceChildren(renderDetail(item, showDetailData, loadList))
   }
 
   async function openDetail(id) {

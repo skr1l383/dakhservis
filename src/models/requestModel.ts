@@ -129,3 +129,17 @@ export function saveInspectionResult(
     )
     .run(STATUS.INSPECTED, needsRepair ? 1 : 0, comment, resultAt, id)
 }
+
+export function markInspectionMissed(id: number, comment: string, missedAt: string): void {
+  getDb()
+    .prepare(
+      `UPDATE requests
+       SET status = ?,
+           inspector_id = NULL,
+           inspection_date = NULL,
+           missed_comment = ?,
+           missed_at = ?
+       WHERE id = ?`,
+    )
+    .run(STATUS.NEW, comment, missedAt, id)
+}

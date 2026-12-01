@@ -7,13 +7,14 @@ import { insertPhotoRecord, listPhotosByRequestId, type PhotoRow } from '../mode
 import {
   findInspectorInspectionById,
   listInspectorInspections,
+  markInspectionMissed,
   saveInspectionResult,
   type DispatcherRequestRow,
 } from '../models/requestModel.ts'
 import { AppError } from '../utils/AppError.ts'
 import { now } from '../utils/clock.ts'
 import { isValidYmd, todayKyiv } from '../utils/dates.ts'
-import { validateInspectionResult } from '../validators/inspectionValidators.ts'
+import { validateInspectionResult, validateMissedBody } from '../validators/inspectionValidators.ts'
 
 function parseId(raw: string): number {
   if (!/^[1-9]\d*$/.test(raw)) throw AppError.notFound('Огляд не знайдено')
@@ -119,4 +120,24 @@ export function submitInspectionResult(
   }
 
   return toInspectionDto(findInspectorInspectionById(id, inspectorId)!)
+}
+
+export function markInspectionAsMissed(rawId: string, inspectorId: number, body: unknown) {
+  const id = parseId(rawId)
+  const existing = findInspectorInspectionById(id, inspectorId)
+  if (!existing) throw AppError.notFound('Огляд не знайдено')
+  if (existing.status !== STATUS.ASSIGNED) {
+    throw AppError.conflict('WRONG_STATUS', 'Позначити можна лише призначений огляд')
+  }
+
+  const { comment } = validateMissedBody(body)
+  const missedAt = now().toISOString()
+  markInspectionMissed(id, comment, missedAt)
+
+  return {
+    id,
+    status: STATUS.NEW,
+    missedComment: comment,
+    missedAt,
+  }
 }

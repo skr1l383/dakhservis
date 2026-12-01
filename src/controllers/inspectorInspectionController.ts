@@ -22,3 +22,14 @@ export function submitResult(req: Request, res: Response) {
     ),
   )
 }
+
+export function markMissed(req: Request, res: Response) {
+  ok(
+    res,
+    inspectorInspectionService.markInspectionAsMissed(
+      String(req.params.id ?? ''),
+      req.user!.id,
+      req.body,
+    ),
+  )
+}
