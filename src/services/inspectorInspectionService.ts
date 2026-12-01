@@ -6,7 +6,7 @@ import {
   type DispatcherRequestRow,
 } from '../models/requestModel.ts'
 import { AppError } from '../utils/AppError.ts'
-import { todayKyiv } from '../utils/dates.ts'
+import { isValidYmd, todayKyiv } from '../utils/dates.ts'
 
 function parseId(raw: string): number {
   if (!/^[1-9]\d*$/.test(raw)) throw AppError.notFound('Огляд не знайдено')
@@ -45,8 +45,17 @@ function toInspectionDto(row: DispatcherRequestRow) {
   }
 }
 
-export function listMyInspections(inspectorId: number) {
-  return listInspectorInspections(inspectorId, todayKyiv()).map(toInspectionDto)
+export function listMyInspections(inspectorId: number, rawDate?: string) {
+  const trimmed = rawDate?.trim() ?? ''
+  let date: string
+  if (!trimmed) {
+    date = todayKyiv()
+  } else if (isValidYmd(trimmed)) {
+    date = trimmed
+  } else {
+    throw AppError.validation([{ field: 'date', message: 'Некоректна дата' }])
+  }
+  return listInspectorInspections(inspectorId, date).map(toInspectionDto)
 }
 
 export function getMyInspectionById(rawId: string, inspectorId: number) {

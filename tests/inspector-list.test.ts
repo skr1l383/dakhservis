@@ -169,4 +169,39 @@ describe('US-8: сторінка інспектора', () => {
     expect((await dispatcher.get('/api/inspector/inspections')).status).toBe(403)
     expect((await dispatcher.get('/api/inspector/inspections/1')).status).toBe(403)
   })
+
+  it('AC-8.4: інспектор обирає іншу дату через ?date= і бачить свої огляди на цю дату', async () => {
+    const inspector1Id = getUserIdByLogin('inspector1')
+    insertRequest({
+      status: 'assigned',
+      inspector_id: inspector1Id,
+      inspection_date: '2026-12-01',
+    })
+    const otherDayId = insertRequest({
+      client_name: 'Ольга Савченко',
+      status: 'assigned',
+      inspector_id: inspector1Id,
+      inspection_date: '2026-12-03',
+    })
+
+    const inspector1 = await loginAs(app, 'inspector1')
+    const res = await inspector1.get('/api/inspector/inspections?date=2026-12-03')
+
+    expect(res.status).toBe(200)
+    expect(res.body.data).toHaveLength(1)
+    expect(res.body.data[0]).toMatchObject({
+      id: otherDayId,
+      clientName: 'Ольга Савченко',
+      inspectionDate: '2026-12-03',
+    })
+  })
+
+  it('AC-8.4: некоректний формат ?date= → 400 VALIDATION з полем date', async () => {
+    const inspector1 = await loginAs(app, 'inspector1')
+    const res = await inspector1.get('/api/inspector/inspections?date=2026-02-30')
+
+    expect(res.status).toBe(400)
+    expect(res.body.error.code).toBe('VALIDATION')
+    expect(res.body.error.details.map((d: { field: string }) => d.field)).toContain('date')
+  })
 })

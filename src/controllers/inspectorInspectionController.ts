@@ -3,7 +3,8 @@ import * as inspectorInspectionService from '../services/inspectorInspectionServ
 import { ok } from './respond.ts'
 
 export function list(req: Request, res: Response) {
-  ok(res, inspectorInspectionService.listMyInspections(req.user!.id))
+  const date = typeof req.query.date === 'string' ? req.query.date : undefined
+  ok(res, inspectorInspectionService.listMyInspections(req.user!.id, date))
 }
 
 export function getById(req: Request, res: Response) {
