@@ -10,3 +10,15 @@ export function list(req: Request, res: Response) {
 export function getById(req: Request, res: Response) {
   ok(res, inspectorInspectionService.getMyInspectionById(String(req.params.id ?? ''), req.user!.id))
 }
+
+export function submitResult(req: Request, res: Response) {
+  ok(
+    res,
+    inspectorInspectionService.submitInspectionResult(
+      String(req.params.id ?? ''),
+      req.user!.id,
+      req.body,
+      req.files,
+    ),
+  )
+}

@@ -1,4 +1,4 @@
-import { api } from '../api.js'
+import { api, apiForm, clearFieldErrors, showFieldErrors } from '../api.js'
 import { initStaffPage } from '../staff.js'
 
 const STATUS_LABEL = {
@@ -128,7 +128,108 @@ function renderInspectionCard(item, onOpen) {
   return card
 }
 
-function renderDetail(item) {
+function renderResultForm(item, onUpdated) {
+  const card = el('section', 'card')
+  card.append(el('h2', '', 'Результат огляду'))
+
+  const form = document.createElement('form')
+  form.noValidate = true
+
+  const noLabel = el('label', 'check')
+  const noRadio = document.createElement('input')
+  noRadio.type = 'radio'
+  noRadio.name = 'needsRepair'
+  noRadio.value = 'false'
+  noLabel.append(noRadio, document.createTextNode('Ремонт не потрібен'))
+
+  const yesLabel = el('label', 'check')
+  const yesRadio = document.createElement('input')
+  yesRadio.type = 'radio'
+  yesRadio.name = 'needsRepair'
+  yesRadio.value = 'true'
+  yesLabel.append(yesRadio, document.createTextNode('Потрібен ремонт'))
+
+  const repairErr = el('p', 'field-error')
+  repairErr.dataset.errorFor = 'needsRepair'
+  repairErr.hidden = true
+
+  const commentLabel = el('label', '', 'Коментар (обовʼязковий, якщо потрібен ремонт)')
+  commentLabel.htmlFor = 'result-comment'
+  const commentInput = document.createElement('textarea')
+  commentInput.id = 'result-comment'
+  commentInput.name = 'comment'
+  const commentErr = el('p', 'field-error')
+  commentErr.dataset.errorFor = 'comment'
+  commentErr.hidden = true
+
+  const photosLabel = el('label', '', 'Фото огляду (до 10 штук, JPEG або PNG, до 10 МБ)')
+  photosLabel.htmlFor = 'result-photos'
+  const photosInput = document.createElement('input')
+  photosInput.id = 'result-photos'
+  photosInput.type = 'file'
+  photosInput.name = 'photos'
+  photosInput.accept = 'image/jpeg,image/png'
+  photosInput.multiple = true
+  const photosErr = el('p', 'field-error')
+  photosErr.dataset.errorFor = 'photos'
+  photosErr.hidden = true
+
+  const submitBtn = el('button', '', 'Зберегти результат')
+  submitBtn.type = 'submit'
+  const btnWrap = el('p')
+  btnWrap.append(submitBtn)
+
+  const formErr = el('p', 'form-error')
+  formErr.hidden = true
+
+  form.append(
+    noLabel,
+    yesLabel,
+    repairErr,
+    commentLabel,
+    commentInput,
+    commentErr,
+    photosLabel,
+    photosInput,
+    photosErr,
+    btnWrap,
+    formErr,
+  )
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    clearFieldErrors(form)
+    formErr.textContent = ''
+    formErr.hidden = true
+
+    const fd = new FormData()
+    const selected = form.querySelector('input[name="needsRepair"]:checked')
+    if (selected) fd.append('needsRepair', selected.value)
+    fd.append('comment', commentInput.value)
+    for (const file of photosInput.files ?? []) {
+      fd.append('photos', file)
+    }
+
+    submitBtn.disabled = true
+    try {
+      const updated = await apiForm('POST', `/api/inspector/inspections/${item.id}/result`, fd)
+      onUpdated(updated)
+    } catch (err) {
+      const msg = showFieldErrors(form, err)
+      if (msg) {
+        formErr.textContent = msg
+        formErr.hidden = false
+      }
+    } finally {
+      submitBtn.disabled = false
+    }
+  })
+
+  card.append(form)
+  return card
+}
+
+function renderDetail(item, onUpdated) {
   const frag = document.createDocumentFragment()
 
   const card = el('section', `card${item.isUrgent ? ' urgent' : ''}`)
@@ -153,7 +254,9 @@ function renderDetail(item) {
   else reqPhotosCard.append(el('p', 'muted', 'Фото відсутні'))
   frag.append(reqPhotosCard)
 
-  if (item.status === 'inspected') {
+  if (item.status === 'assigned') {
+    frag.append(renderResultForm(item, onUpdated))
+  } else if (item.status === 'inspected') {
     const resCard = el('section', 'card')
     resCard.append(el('h2', '', 'Результат огляду'))
     const resGrid = el('dl', 'detail-grid')
@@ -195,13 +298,17 @@ async function start() {
 
   dateInput.value = todayLocalYmd()
 
+  function showDetailData(item) {
+    detailContainer.replaceChildren(renderDetail(item, showDetailData))
+  }
+
   async function openDetail(id) {
     listView.hidden = true
     detailView.hidden = false
     detailContainer.replaceChildren(el('p', 'muted', 'Завантаження…'))
     try {
       const item = await api('GET', `/api/inspector/inspections/${id}`)
-      detailContainer.replaceChildren(renderDetail(item))
+      showDetailData(item)
     } catch (err) {
       detailContainer.replaceChildren(el('p', 'form-error', err.message))
     }

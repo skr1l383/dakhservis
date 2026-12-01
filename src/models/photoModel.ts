@@ -34,3 +34,9 @@ export function findPhotoWithRequest(id: string): PhotoAccessRow | undefined {
     )
     .get(id) as PhotoAccessRow | undefined
 }
+
+export function insertPhotoRecord(photo: PhotoRow): void {
+  getDb()
+    .prepare('INSERT INTO photos (id, request_id, kind, mime, size, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(photo.id, photo.request_id, photo.kind, photo.mime, photo.size, photo.created_at)
+}

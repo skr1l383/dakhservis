@@ -33,3 +33,6 @@ export const PHOTO_KIND = {
 } as const
 
 export const MAX_INSPECTIONS_PER_DAY = 4
+export const MAX_PHOTO_SIZE_BYTES = 10 * 1024 * 1024
+export const MAX_REQUEST_PHOTOS = 5
+export const MAX_RESULT_PHOTOS = 10
