@@ -1,4 +1,4 @@
-import { api } from '../api.js'
+import { api, clearFieldErrors, showFieldErrors } from '../api.js'
 import { initStaffPage } from '../staff.js'
 
 const STATUS_LABEL = {
@@ -149,7 +149,86 @@ function renderRequestCard(item, onOpen) {
   return card
 }
 
-function renderDetail(req) {
+function renderAssignmentSection(req, inspectors, onUpdated, noticeText) {
+  const card = el('section', 'card')
+  card.append(el('h2', '', req.status === 'assigned' ? 'Перепризначення огляду' : 'Призначення огляду'))
+
+  const form = document.createElement('form')
+  form.noValidate = true
+
+  const inspLabel = el('label', '', 'Інспектор')
+  inspLabel.htmlFor = 'assign-inspector'
+  const select = document.createElement('select')
+  select.id = 'assign-inspector'
+  select.name = 'inspectorId'
+  const emptyOpt = document.createElement('option')
+  emptyOpt.value = ''
+  emptyOpt.textContent = 'Оберіть інспектора'
+  select.append(emptyOpt)
+  for (const insp of inspectors) {
+    const opt = document.createElement('option')
+    opt.value = String(insp.id)
+    opt.textContent = insp.name
+    if (req.inspectorId === insp.id) opt.selected = true
+    select.append(opt)
+  }
+  const inspErr = el('p', 'field-error')
+  inspErr.dataset.errorFor = 'inspectorId'
+  inspErr.hidden = true
+
+  const dateLabel = el('label', '', 'Дата огляду')
+  dateLabel.htmlFor = 'assign-date'
+  const dateInput = document.createElement('input')
+  dateInput.id = 'assign-date'
+  dateInput.type = 'date'
+  dateInput.name = 'date'
+  dateInput.value = req.inspectionDate ?? req.desiredDate ?? ''
+  const dateErr = el('p', 'field-error')
+  dateErr.dataset.errorFor = 'date'
+  dateErr.hidden = true
+
+  const submitBtn = el('button', '', req.status === 'assigned' ? 'Зберегти призначення' : 'Призначити')
+  submitBtn.type = 'submit'
+  const btnWrap = el('p')
+  btnWrap.append(submitBtn)
+
+  const formErr = el('p', 'form-error')
+  formErr.hidden = true
+  const okMsg = el('p', 'success', noticeText || '')
+  okMsg.hidden = !noticeText
+
+  form.append(inspLabel, select, inspErr, dateLabel, dateInput, dateErr, btnWrap, formErr, okMsg)
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    clearFieldErrors(form)
+    formErr.textContent = ''
+    formErr.hidden = true
+    okMsg.textContent = ''
+    okMsg.hidden = true
+    submitBtn.disabled = true
+    try {
+      const updated = await api('PUT', `/api/dispatcher/requests/${req.id}/assignment`, {
+        inspectorId: select.value ? Number(select.value) : null,
+        date: dateInput.value,
+      })
+      onUpdated(updated, 'Призначення збережено')
+    } catch (err) {
+      const msg = showFieldErrors(form, err)
+      if (msg) {
+        formErr.textContent = msg
+        formErr.hidden = false
+      }
+    } finally {
+      submitBtn.disabled = false
+    }
+  })
+
+  card.append(form)
+  return card
+}
+
+function renderDetail(req, inspectors, onUpdated, noticeText = '') {
   const frag = document.createDocumentFragment()
 
   const headerCard = el('section', `card${req.isUrgent ? ' urgent' : ''}`)
@@ -186,6 +265,10 @@ function renderDetail(req) {
   headerCard.append(grid)
   frag.append(headerCard)
 
+  if (req.status === 'new' || req.status === 'assigned') {
+    frag.append(renderAssignmentSection(req, inspectors, onUpdated, noticeText))
+  }
+
   frag.append(renderPhotosSection('Фото від клієнта', req.requestPhotos))
 
   if (req.status === 'inspected') {
@@ -215,13 +298,24 @@ async function start() {
   const detailContainer = document.getElementById('request-detail')
   const backButton = document.getElementById('back-to-list')
 
+  let inspectors = []
+  try {
+    inspectors = await api('GET', '/api/dispatcher/inspectors')
+  } catch {
+    inspectors = []
+  }
+
+  function showDetailData(req, noticeText = '') {
+    detailContainer.replaceChildren(renderDetail(req, inspectors, showDetailData, noticeText))
+  }
+
   async function openDetail(id) {
     listView.hidden = true
     detailView.hidden = false
     detailContainer.replaceChildren(el('p', 'muted', 'Завантаження…'))
     try {
       const req = await api('GET', `/api/dispatcher/requests/${id}`)
-      detailContainer.replaceChildren(renderDetail(req))
+      showDetailData(req)
     } catch (err) {
       detailContainer.replaceChildren(el('p', 'form-error', err.message))
     }

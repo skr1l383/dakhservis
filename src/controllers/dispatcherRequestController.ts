@@ -9,3 +9,7 @@ export function list(_req: Request, res: Response) {
 export function getById(req: Request, res: Response) {
   ok(res, dispatcherRequestService.getRequestById(String(req.params.id ?? '')))
 }
+
+export function assign(req: Request, res: Response) {
+  ok(res, dispatcherRequestService.assignRequestToInspector(String(req.params.id ?? ''), req.body))
+}

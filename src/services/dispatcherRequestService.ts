@@ -1,11 +1,15 @@
-import { PHOTO_KIND } from '../constants.ts'
+import { MAX_INSPECTIONS_PER_DAY, PHOTO_KIND, STATUS } from '../constants.ts'
 import { listPhotosByRequestId, type PhotoRow } from '../models/photoModel.ts'
 import {
+  assignRequest,
+  countInspectorDayLoad,
   findDispatcherRequestById,
   listDispatcherRequests,
   type DispatcherRequestRow,
 } from '../models/requestModel.ts'
+import { findInspectorById } from '../models/userModel.ts'
 import { AppError } from '../utils/AppError.ts'
+import { validateAssignmentBody } from '../validators/assignmentValidators.ts'
 
 function parseId(raw: string): number {
   if (!/^[1-9]\d*$/.test(raw)) throw AppError.notFound('Заявку не знайдено')
@@ -66,4 +70,26 @@ export function getRequestById(rawId: string) {
     requestPhotos: photos.filter((p) => p.kind === PHOTO_KIND.REQUEST).map(toPhotoDto),
     resultPhotos: photos.filter((p) => p.kind === PHOTO_KIND.RESULT).map(toPhotoDto),
   }
+}
+
+export function assignRequestToInspector(rawId: string, body: unknown) {
+  const id = parseId(rawId)
+  const existing = findDispatcherRequestById(id)
+  if (!existing) throw AppError.notFound('Заявку не знайдено')
+
+  if (existing.status !== STATUS.NEW && existing.status !== STATUS.ASSIGNED) {
+    throw AppError.conflict('WRONG_STATUS', 'Не можна призначити інспектора для заявки в цьому статусі')
+  }
+
+  const { inspectorId, date } = validateAssignmentBody(body)
+  if (!findInspectorById(inspectorId)) {
+    throw AppError.validation([{ field: 'inspectorId', message: 'Оберіть інспектора зі списку' }])
+  }
+
+  if (countInspectorDayLoad(inspectorId, date, id) >= MAX_INSPECTIONS_PER_DAY) {
+    throw AppError.conflict('INSPECTOR_DAY_FULL', 'В інспектора вже 4 огляди на цей день')
+  }
+
+  assignRequest(id, inspectorId, date)
+  return getRequestById(String(id))
 }

@@ -1,5 +1,5 @@
 import { getDb } from '../db/connect.ts'
-import type { RoofType, Status } from '../constants.ts'
+import { STATUS, type RoofType, type Status } from '../constants.ts'
 
 export interface DispatcherRequestRow {
   id: number
@@ -49,4 +49,38 @@ export function findDispatcherRequestById(id: number): DispatcherRequestRow | un
        WHERE r.id = ?`,
     )
     .get(id) as DispatcherRequestRow | undefined
+}
+
+export function countInspectorDayLoad(
+  inspectorId: number,
+  inspectionDate: string,
+  excludeRequestId: number,
+): number {
+  const row = getDb()
+    .prepare(
+      `SELECT COUNT(*) AS count
+       FROM requests
+       WHERE inspector_id = ?
+         AND inspection_date = ?
+         AND status IN (?, ?)
+         AND id != ?`,
+    )
+    .get(inspectorId, inspectionDate, STATUS.ASSIGNED, STATUS.INSPECTED, excludeRequestId) as {
+    count: number
+  }
+  return row.count
+}
+
+export function assignRequest(id: number, inspectorId: number, inspectionDate: string): void {
+  getDb()
+    .prepare(
+      `UPDATE requests
+       SET status = ?,
+           inspector_id = ?,
+           inspection_date = ?,
+           missed_comment = NULL,
+           missed_at = NULL
+       WHERE id = ?`,
+    )
+    .run(STATUS.ASSIGNED, inspectorId, inspectionDate, id)
 }
