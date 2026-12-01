@@ -14,7 +14,7 @@
 ```
 src/
   server.ts          запуск сервера
-  app.ts             createApp({ db, uploadsDir, now }) - збирає застосунок; тести дають свою базу і «сьогодні»
+  app.ts             createApp({ dbFile }) - збирає застосунок; тести відкривають базу в пам'яті
   config.ts          порт, шляхи, часовий пояс
   constants.ts       ролі, статуси, типи даху, ліміти
   db/                підключення, схема, початкові акаунти
@@ -24,7 +24,7 @@ src/
   models/            увесь SQL
   validators/        перевірка полів, помилка з назвою поля
   middleware/        authenticate, requireRole, upload, errorHandler
-  utils/             AppError, паролі, дати, телефон
+  utils/             AppError, паролі, дати, телефон, clock.ts (тести підміняють «зараз»)
 public/              HTML-сторінки, css, js/api.js, js/pages/*.js
 tests/               *.test.ts по історіях, helpers.ts
 ```

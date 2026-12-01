@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вхід для працівників - ДахСервіс</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">ДахСервіс</a>
+  </header>
+  <main>
+    <h1>Вхід для працівників</h1>
+    <form id="login-form" class="card" novalidate>
+      <label for="login">Логін</label>
+      <input id="login" name="login" type="text" autocomplete="username" autocapitalize="none" required>
+      <div class="field-error" data-error-for="login" hidden></div>
+
+      <label for="password">Пароль</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <div class="field-error" data-error-for="password" hidden></div>
+
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <p><button type="submit">Увійти</button></p>
+    </form>
+  </main>
+  <script type="module" src="/js/pages/login.js"></script>
+</body>
+</html>
