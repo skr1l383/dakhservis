@@ -1,12 +1,19 @@
-import { PHOTO_KIND } from '../constants.ts'
-import { listPhotosByRequestId, type PhotoRow } from '../models/photoModel.ts'
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
+import { config } from '../config.ts'
+import { PHOTO_KIND, STATUS } from '../constants.ts'
+import { insertPhotoRecord, listPhotosByRequestId, type PhotoRow } from '../models/photoModel.ts'
 import {
   findInspectorInspectionById,
   listInspectorInspections,
+  saveInspectionResult,
   type DispatcherRequestRow,
 } from '../models/requestModel.ts'
 import { AppError } from '../utils/AppError.ts'
+import { now } from '../utils/clock.ts'
 import { isValidYmd, todayKyiv } from '../utils/dates.ts'
+import { validateInspectionResult } from '../validators/inspectionValidators.ts'
 
 function parseId(raw: string): number {
   if (!/^[1-9]\d*$/.test(raw)) throw AppError.notFound('Огляд не знайдено')
@@ -62,4 +69,54 @@ export function getMyInspectionById(rawId: string, inspectorId: number) {
   const row = findInspectorInspectionById(parseId(rawId), inspectorId)
   if (!row) throw AppError.notFound('Огляд не знайдено')
   return toInspectionDto(row)
+}
+
+export function submitInspectionResult(
+  rawId: string,
+  inspectorId: number,
+  body: unknown,
+  files: unknown,
+) {
+  const id = parseId(rawId)
+  const existing = findInspectorInspectionById(id, inspectorId)
+  if (!existing) throw AppError.notFound('Огляд не знайдено')
+  if (existing.status !== STATUS.ASSIGNED) {
+    throw AppError.conflict('WRONG_STATUS', 'Результат огляду вже збережено')
+  }
+
+  const { needsRepair, comment, photos } = validateInspectionResult(body, files)
+  const resultAt = now().toISOString()
+
+  const writtenFiles: string[] = []
+  try {
+    if (photos.length > 0) {
+      fs.mkdirSync(config.uploadsDir, { recursive: true })
+    }
+    const records: PhotoRow[] = photos.map((photo) => {
+      const photoId = crypto.randomBytes(12).toString('hex')
+      const filePath = path.join(config.uploadsDir, photoId)
+      fs.writeFileSync(filePath, photo.buffer)
+      writtenFiles.push(filePath)
+      return {
+        id: photoId,
+        request_id: id,
+        kind: PHOTO_KIND.RESULT,
+        mime: photo.mime,
+        size: photo.size,
+        created_at: resultAt,
+      }
+    })
+
+    saveInspectionResult(id, needsRepair, comment, resultAt)
+    for (const record of records) {
+      insertPhotoRecord(record)
+    }
+  } catch (err) {
+    for (const filePath of writtenFiles) {
+      fs.rmSync(filePath, { force: true })
+    }
+    throw err
+  }
+
+  return toInspectionDto(findInspectorInspectionById(id, inspectorId)!)
 }

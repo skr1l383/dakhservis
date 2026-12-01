@@ -111,3 +111,21 @@ export function findInspectorInspectionById(id: number, inspectorId: number): Di
     )
     .get(id, inspectorId, STATUS.ASSIGNED, STATUS.INSPECTED) as DispatcherRequestRow | undefined
 }
+
+export function saveInspectionResult(
+  id: number,
+  needsRepair: boolean,
+  comment: string | null,
+  resultAt: string,
+): void {
+  getDb()
+    .prepare(
+      `UPDATE requests
+       SET status = ?,
+           needs_repair = ?,
+           result_comment = ?,
+           result_at = ?
+       WHERE id = ?`,
+    )
+    .run(STATUS.INSPECTED, needsRepair ? 1 : 0, comment, resultAt, id)
+}
