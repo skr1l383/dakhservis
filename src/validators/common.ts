@@ -14,3 +14,11 @@ export function requiredText(
   else if (text.length > maxLength) issues.push({ field, message: `Не більше ${maxLength} символів` })
   return text
 }
+
+/**
+ * Галочка з форми. Браузер надсилає позначений чекбокс як «on», а непозначений не надсилає
+ * взагалі; з JSON приходить true. Усе інше вважаємо «не позначено».
+ */
+export function isChecked(value: unknown): boolean {
+  return value === true || value === 'on' || value === 'true' || value === '1'
+}

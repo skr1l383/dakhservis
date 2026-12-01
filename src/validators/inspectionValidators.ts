@@ -1,13 +1,7 @@
 import { MAX_RESULT_PHOTOS } from '../constants.ts'
-import { detectImageMime } from '../middleware/upload.ts'
 import { AppError, type FieldIssue } from '../utils/AppError.ts'
 import { requiredText } from './common.ts'
-
-export interface ValidatedPhoto {
-  buffer: Buffer
-  mime: 'image/jpeg' | 'image/png'
-  size: number
-}
+import { validatePhotos } from './photoValidators.ts'
 
 function parseNeedsRepair(raw: unknown): boolean | null {
   if (raw === true || raw === 'true' || raw === '1') return true
@@ -31,24 +25,7 @@ export function validateInspectionResult(body: unknown, rawFiles: unknown) {
     issues.push({ field: 'comment', message: 'Вкажіть коментар, якщо потрібен ремонт' })
   }
 
-  const files = Array.isArray(rawFiles) ? (rawFiles as Express.Multer.File[]) : []
-  const photos: ValidatedPhoto[] = []
-  if (files.length > MAX_RESULT_PHOTOS) {
-    issues.push({ field: 'photos', message: `Можна додати не більше ${MAX_RESULT_PHOTOS} фото` })
-  } else {
-    let invalidFormat = false
-    for (const file of files) {
-      const mime = detectImageMime(file.buffer)
-      if (!mime) {
-        invalidFormat = true
-        break
-      }
-      photos.push({ buffer: file.buffer, mime, size: file.size })
-    }
-    if (invalidFormat) {
-      issues.push({ field: 'photos', message: 'Дозволені лише фото у форматі JPEG або PNG' })
-    }
-  }
+  const photos = validatePhotos(issues, rawFiles, MAX_RESULT_PHOTOS)
 
   if (issues.length > 0) throw AppError.validation(issues)
 

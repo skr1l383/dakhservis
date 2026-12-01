@@ -1,9 +1,5 @@
-import crypto from 'node:crypto'
-import fs from 'node:fs'
-import path from 'node:path'
-import { config } from '../config.ts'
 import { PHOTO_KIND, STATUS } from '../constants.ts'
-import { insertPhotoRecord, listPhotosByRequestId, type PhotoRow } from '../models/photoModel.ts'
+import { listPhotosByRequestId, type PhotoRow } from '../models/photoModel.ts'
 import {
   findInspectorInspectionById,
   listInspectorInspections,
@@ -15,6 +11,7 @@ import { AppError } from '../utils/AppError.ts'
 import { now } from '../utils/clock.ts'
 import { isValidYmd, todayKyiv } from '../utils/dates.ts'
 import { validateInspectionResult, validateMissedBody } from '../validators/inspectionValidators.ts'
+import { persistWithPhotos } from './photoStorage.ts'
 
 function parseId(raw: string): number {
   if (!/^[1-9]\d*$/.test(raw)) throw AppError.notFound('Огляд не знайдено')
@@ -88,36 +85,11 @@ export function submitInspectionResult(
   const { needsRepair, comment, photos } = validateInspectionResult(body, files)
   const resultAt = now().toISOString()
 
-  const writtenFiles: string[] = []
-  try {
-    if (photos.length > 0) {
-      fs.mkdirSync(config.uploadsDir, { recursive: true })
-    }
-    const records: PhotoRow[] = photos.map((photo) => {
-      const photoId = crypto.randomBytes(12).toString('hex')
-      const filePath = path.join(config.uploadsDir, photoId)
-      fs.writeFileSync(filePath, photo.buffer)
-      writtenFiles.push(filePath)
-      return {
-        id: photoId,
-        request_id: id,
-        kind: PHOTO_KIND.RESULT,
-        mime: photo.mime,
-        size: photo.size,
-        created_at: resultAt,
-      }
-    })
-
+  // Результат і його фото зберігаються однією транзакцією: або все, або нічого
+  persistWithPhotos(photos, PHOTO_KIND.RESULT, resultAt, () => {
     saveInspectionResult(id, needsRepair, comment, resultAt)
-    for (const record of records) {
-      insertPhotoRecord(record)
-    }
-  } catch (err) {
-    for (const filePath of writtenFiles) {
-      fs.rmSync(filePath, { force: true })
-    }
-    throw err
-  }
+    return id
+  })
 
   return toInspectionDto(findInspectorInspectionById(id, inspectorId)!)
 }
