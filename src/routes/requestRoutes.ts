@@ -8,3 +8,5 @@ import { uploadPhotos } from '../middleware/upload.ts'
 export const requestRoutes = Router()
 
 requestRoutes.post('/', uploadPhotos(MAX_REQUEST_PHOTOS), requestController.create)
+// POST, а не GET з ?phone=: телефон не потрапляє в адресу, історію браузера і журнали сервера
+requestRoutes.post('/status', requestController.status)

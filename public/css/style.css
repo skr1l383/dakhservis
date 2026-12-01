@@ -132,6 +132,12 @@ header.top .brand::before {
 
 header.top .who { margin-left: auto; color: var(--muted); font-size: 14px; font-weight: 600; }
 header.top .header-link { margin-left: auto; font-size: 14px; font-weight: 600; text-decoration: none; }
+.header-nav { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+.header-nav a { font-size: 14px; font-weight: 700; text-decoration: none; }
+@media (max-width: 420px) {
+  /* На вузькому телефоні працівникам вистачить посилання внизу сторінки входу; клієнту - статус */
+  .header-nav .nav-staff { display: none; }
+}
 
 footer.bottom {
   max-width: 720px;
@@ -721,6 +727,72 @@ fieldset.roof-types legend { padding: 0; margin: 18px 0 8px; font-size: 15px; fo
 .ticket-label { color: var(--muted); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
 .request-number { font-size: 44px; font-weight: 800; letter-spacing: -0.02em; color: var(--accent); margin: 2px 0 10px; }
 .success-card .next { max-width: 460px; margin: 0 auto 20px; color: var(--muted); }
+
+.success-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+/* ---------- Статус заявки (T-05) ---------- */
+
+main.narrow { max-width: 640px; }
+
+.status-card { padding: 22px; }
+.status-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.status-number { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.status-text { font-size: 20px; font-weight: 800; margin: 14px 0 18px; }
+.status-hint { color: var(--muted); margin: 14px 0 18px; }
+
+.status-pill {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  border: 1px solid transparent;
+}
+.pill-new { background: #eff4ff; color: #1d4ed8; border-color: #c7d7fe; }
+.pill-assigned { background: var(--accent-soft); color: var(--accent-hover); border-color: var(--urgent-line); }
+.pill-inspected { background: var(--ok-soft); color: var(--ok); border-color: #abefc6; }
+.pill-cancelled { background: #f2f1ef; color: var(--muted); border-color: var(--line); }
+
+/* Етапи заявки: пройдені - зелені, поточний - помаранчевий */
+.progress { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; counter-reset: step; }
+.progress li {
+  position: relative;
+  padding-top: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  counter-increment: step;
+}
+.progress li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.progress li.done { color: var(--ok); }
+.progress li.done::before { background: #47cd89; }
+.progress li.current { color: var(--accent); }
+.progress li.current::before { background: var(--accent); }
+
+.verdict, .cancel-note {
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.verdict-title { font-size: 17px; font-weight: 800; }
+.verdict p, .cancel-note p { margin: 6px 0 0; }
+.verdict-ok { background: var(--ok-soft); border-color: #abefc6; }
+.verdict-ok .verdict-title { color: var(--ok); }
+.verdict-repair { background: var(--urgent-bg); border-color: var(--urgent-line); }
+.verdict-repair .verdict-title { color: var(--accent-hover); }
+.verdict-next { font-weight: 700; }
+.cancel-note .verdict-title { color: var(--muted); }
 
 @media (min-width: 600px) {
   main { padding-top: 32px; }

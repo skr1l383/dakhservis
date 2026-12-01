@@ -157,6 +157,36 @@ export interface NewRequestRow {
   created_at: string
 }
 
+export interface ClientRequestRow {
+  id: number
+  status: Status
+  created_at: string
+  address: string
+  roof_type: RoofType
+  roof_type_other: string | null
+  desired_date: string
+  inspection_date: string | null
+  needs_repair: number | null
+  result_comment: string | null
+  cancelled_by: string | null
+  cancel_reason: string | null
+}
+
+/**
+ * Заявка для клієнта: шукаємо одразу за номером і телефоном, тож чужу заявку цей запит
+ * не поверне взагалі. Вибираємо лише поля, які клієнту можна бачити (plan.md).
+ */
+export function findClientRequest(id: number, phone: string): ClientRequestRow | undefined {
+  return getDb()
+    .prepare(
+      `SELECT id, status, created_at, address, roof_type, roof_type_other, desired_date,
+              inspection_date, needs_repair, result_comment, cancelled_by, cancel_reason
+       FROM requests
+       WHERE id = ? AND phone = ?`,
+    )
+    .get(id, phone) as ClientRequestRow | undefined
+}
+
 /** Нова заявка завжди «Нова» і зі згодою (без згоди її не створити, AC-1.3). Повертає номер. */
 export function insertNewRequest(row: NewRequestRow): number {
   const result = getDb()

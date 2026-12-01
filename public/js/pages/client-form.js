@@ -305,6 +305,8 @@ let lastNumber = null
 function showSuccess(number) {
   lastNumber = number
   document.getElementById('request-number').textContent = `№ ${number}`
+  // Номер переносимо на сторінку статусу, телефон - ні: йому не місце в адресі сторінки
+  document.getElementById('status-link').href = `/status.html?number=${encodeURIComponent(number)}`
   // Буфер обміну працює лише на https і localhost; на інших адресах кнопку не показуємо
   copyBtn.hidden = !navigator.clipboard
   copyBtn.textContent = 'Скопіювати номер'

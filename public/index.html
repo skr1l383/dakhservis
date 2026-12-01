@@ -11,7 +11,10 @@
 <body>
   <header class="top">
     <a class="brand" href="/">ДахСервіс</a>
-    <a class="header-link" href="/login.html">Для працівників</a>
+    <nav class="header-nav">
+      <a href="/status.html">Статус заявки</a>
+      <a href="/login.html" class="nav-staff">Для працівників</a>
+    </nav>
   </header>
 
   <main class="request-layout">
@@ -156,7 +159,10 @@
       </div>
 
       <p class="next">Збережіть номер. Щоб дізнатися статус заявки, знадобляться він і телефон, який ви вказали.</p>
-      <p><button type="button" class="secondary" id="new-request-btn">Подати ще одну заявку</button></p>
+      <p class="success-actions">
+        <a class="button" id="status-link" href="/status.html">Перевірити статус</a>
+        <button type="button" class="secondary" id="new-request-btn">Подати ще одну заявку</button>
+      </p>
     </section>
     </div>
 
