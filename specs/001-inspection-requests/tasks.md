@@ -58,8 +58,8 @@
 ### [ ] T-05. Статус заявки за номером і телефоном
 - Закриває: AC-2.1 – AC-2.6
 - Залежить від: T-03
-- Що зробити: POST /api/requests/status, public/status.html.
-- Тест: tests/client-status.test.ts
+- Що зробити: POST /api/requests/status, public/status.html; посилання на статус з головної і після подачі заявки.
+- Тест: tests/client-status.test.ts (разом з AC-10.4 і AC-11.2 з боку клієнта), tests/client-status-page.test.ts (поля сторінки збігаються з API)
 - Виконує: Олександр
 
 ### [ ] T-06. Скасування заявки клієнтом
