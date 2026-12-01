@@ -6,14 +6,14 @@
 
 ## Спільно
 
-### [ ] T-01. Каркас і база
+### [x] T-01. Каркас і база
 - Закриває: основа для всіх AC. Тест на AC-12.1 перевіряє, що після seed є 1 диспетчер і 3 інспектори.
 - Залежить від: -
 - Що зробити: package.json, tsconfig (strict), Vitest; `createApp`, `errorHandler`, `AppError`; схема бази з plan.md; `npm run seed`; роздача сторінок з `public/`.
 - Тест: tests/setup.test.ts
 - Виконує: Олександр і Денис
 
-### [ ] T-02. Вхід працівників і доступ ролей
+### [x] T-02. Вхід працівників і доступ ролей
 - Закриває: AC-12.1 – AC-12.6
 - Залежить від: T-01
 - Що зробити: login, logout, me; `authenticate`, `requireRole`; захист папки /staff/ і груп /api/dispatcher, /api/inspector; сторінка login.html, кнопка «Вийти».
