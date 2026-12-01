@@ -16,7 +16,7 @@
 ### [ ] T-02. Вхід працівників і доступ ролей
 - Закриває: AC-12.1 – AC-12.6
 - Залежить від: T-01
-- Що зробити: login, logout, me; `authenticate`, `requireRole`; захист /dispatcher.html і /inspector.html; сторінка login.html.
+- Що зробити: login, logout, me; `authenticate`, `requireRole`; захист папки /staff/ і груп /api/dispatcher, /api/inspector; сторінка login.html, кнопка «Вийти».
 - Тест: tests/auth.test.ts
 - Виконує: Олександр і Денис
 
@@ -53,7 +53,7 @@
 ### [ ] T-07. Заявка від диспетчера за дзвінком
 - Закриває: AC-4.1 – AC-4.4
 - Залежить від: T-02, T-03
-- Що зробити: POST /api/dispatcher/requests (ті самі перевірки, що в T-03), форма на dispatcher.html.
+- Що зробити: POST /api/dispatcher/requests (ті самі перевірки, що в T-03), форма на staff/dispatcher.html.
 - Тест: tests/dispatcher-request.test.ts
 - Виконує: Олександр
 
@@ -69,7 +69,7 @@
 ### [ ] T-08. Список заявок диспетчера
 - Закриває: AC-5.1 – AC-5.4
 - Залежить від: T-02, T-03
-- Що зробити: GET /api/dispatcher/requests, GET /api/dispatcher/requests/:id, GET /api/photos/:id, сторінка dispatcher.html.
+- Що зробити: GET /api/dispatcher/requests, GET /api/dispatcher/requests/:id, GET /api/photos/:id, сторінка staff/dispatcher.html.
 - Тест: tests/dispatcher-list.test.ts
 - Виконує: Денис
 
@@ -83,7 +83,7 @@
 ### [ ] T-11. Сторінка інспектора
 - Закриває: AC-8.1 – AC-8.3
 - Залежить від: T-09
-- Що зробити: GET /api/inspector/inspections, GET /api/inspector/inspections/:id, inspector.html під телефон.
+- Що зробити: GET /api/inspector/inspections, GET /api/inspector/inspections/:id, staff/inspector.html під телефон.
 - Тест: tests/inspector-list.test.ts
 - Виконує: Денис
 
