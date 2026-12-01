@@ -1,17 +1,59 @@
-/* Спершу під телефон (спека: «Інші вимоги»), на ширших екранах лише обмежуємо ширину. */
-:root {
-  --bg: #f6f7f9;
-  --card: #fff;
-  --text: #1d2430;
-  --muted: #5d6675;
-  --line: #d9dee6;
-  --accent: #b4421f;
-  --accent-text: #fff;
-  --danger: #b3261e;
-  --ok: #1e7a3c;
-  --urgent-bg: #fff1ec;
-  --radius: 10px;
+/* ДахСервіс: спільний стиль усіх сторінок.
+   Спершу під телефон (спека, «Інші вимоги»), на ширших екранах лише більше повітря.
+   Класи, якими користуються сторінки диспетчера та інспектора, описані в розділі «Сторінки працівників». */
+
+/* ---------- Шрифт (Manrope, SIL OFL 1.1, див. /fonts/OFL.txt) ---------- */
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/manrope-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/manrope-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---------- Кольори і розміри ---------- */
+
+:root {
+  --bg: #f5f3ef;
+  --surface: #ffffff;
+  --text: #1c1917;
+  --muted: #6b6358;
+  --line: #e6e0d7;
+  --line-strong: #cfc6b9;
+
+  --accent: #c2410c;
+  --accent-hover: #9a3412;
+  --accent-soft: #fff3ea;
+  --accent-ring: rgba(194, 65, 12, 0.18);
+  --accent-text: #ffffff;
+
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+  --danger-line: #fecdca;
+  --ok: #067647;
+  --ok-soft: #ecfdf3;
+  --urgent-bg: #fff4ed;
+  --urgent-line: #fdc8a8;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgba(28, 25, 23, 0.04), 0 6px 20px rgba(28, 25, 23, 0.06);
+  --shadow-hover: 0 2px 4px rgba(28, 25, 23, 0.06), 0 10px 28px rgba(28, 25, 23, 0.1);
+  --field-h: 50px;
+}
+
+/* ---------- Основа ---------- */
 
 * { box-sizing: border-box; }
 
@@ -19,82 +61,272 @@ html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  font: 16px/1.55 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
-  background: var(--bg);
+  background:
+    radial-gradient(1200px 420px at 50% -180px, #fde7d7 0%, rgba(253, 231, 215, 0) 70%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 
+a { color: var(--accent); }
+a:hover { color: var(--accent-hover); }
+
+h1, h2, h3 { letter-spacing: -0.02em; line-height: 1.2; }
+h1 { font-size: 26px; font-weight: 800; margin: 8px 0 12px; }
+h2 { font-size: 18px; font-weight: 700; margin: 0 0 12px; }
+
+main { max-width: 720px; margin: 0 auto; padding: 20px 16px 40px; }
+
+:focus-visible { outline: 3px solid var(--accent-ring); outline-offset: 2px; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+/* ---------- Шапка з логотипом ---------- */
+
 header.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
-  background: var(--card);
+  min-height: 64px;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(1.4) blur(10px);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
   border-bottom: 1px solid var(--line);
 }
 
-header.top .brand { font-weight: 700; color: var(--accent); text-decoration: none; }
-header.top .who { color: var(--muted); font-size: 14px; }
+header.top .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  text-decoration: none;
+}
 
-main { max-width: 720px; margin: 0 auto; padding: 16px; }
+/* Логотип - дах над будинком; намальований тут, тож з'являється на всіх сторінках без змін у HTML */
+header.top .brand::before {
+  content: '';
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11.5 12 4l9 7.5'/%3E%3Cpath d='M5.5 9.5v10h13v-10'/%3E%3Cpath d='M10 19.5v-5h4v5'/%3E%3C/svg%3E") center / 22px no-repeat,
+    linear-gradient(135deg, #ea580c, var(--accent));
+  box-shadow: 0 4px 12px rgba(194, 65, 12, 0.28);
+}
 
-h1 { font-size: 22px; margin: 8px 0 16px; }
+header.top .who { margin-left: auto; color: var(--muted); font-size: 14px; font-weight: 600; }
+header.top .header-link { margin-left: auto; font-size: 14px; font-weight: 600; text-decoration: none; }
+
+footer.bottom {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 16px 32px;
+  font-size: 14px;
+  color: var(--muted);
+}
+footer.bottom a { color: var(--muted); }
+
+/* ---------- Картки ---------- */
 
 .card {
-  background: var(--card);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 16px;
-  margin-bottom: 12px;
+  padding: 20px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
 }
 
-label { display: block; font-weight: 600; margin: 14px 0 6px; }
+/* ---------- Поля ---------- */
+
+label, .field-title { display: block; font-size: 15px; font-weight: 700; margin: 14px 0 7px; }
 
 input[type="text"], input[type="tel"], input[type="password"], input[type="date"], select, textarea {
+  display: block;
   width: 100%;
-  padding: 12px;
+  min-height: var(--field-h);
+  padding: 12px 14px;
   font: inherit;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  font-size: 16px; /* менше 16px - і iPhone збільшує сторінку при фокусі */
+  color: var(--text);
   background: #fff;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
 }
 
-textarea { min-height: 96px; resize: vertical; }
+input::placeholder, textarea::placeholder { color: #a39a8e; }
 
-input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--danger); }
+input:hover, select:hover, textarea:hover { border-color: #b5aa9b; }
 
-.field-error { color: var(--danger); font-size: 14px; margin-top: 4px; }
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-ring);
+}
 
-.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; }
-.check input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; }
+textarea { min-height: 120px; resize: vertical; line-height: 1.5; }
+
+/* Список: власна стрілка замість системної, а сам вибір на телефоні лишається рідним і зручним */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 46px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6358' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 20px;
+}
+select:invalid, select:has(option[value=""]:checked) { color: #a39a8e; }
+select option { color: var(--text); }
+
+input[type="date"] { cursor: pointer; }
+input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.6; }
+
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] {
+  border-color: var(--danger);
+  background-color: var(--danger-soft);
+}
+input[aria-invalid="true"]:focus, select[aria-invalid="true"]:focus, textarea[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.15);
+}
+
+.hint { color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+.field-error {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  color: var(--danger);
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+.field-error::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b42318' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 7.5v5.5M12 16.5v.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Галочки */
+.check { display: flex; gap: 12px; align-items: flex-start; font-weight: 500; cursor: pointer; }
+
+.check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 7px;
+  background: #fff center / 16px no-repeat;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.check input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+.check input[type="checkbox"]:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--accent-ring); }
+.check input[aria-invalid="true"] { border-color: var(--danger); }
+
+/* ---------- Кнопки ---------- */
 
 button, .button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 48px; /* зручно натискати пальцем */
-  padding: 12px 20px;
+  padding: 12px 22px;
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--accent);
   color: var(--accent-text);
   cursor: pointer;
   text-decoration: none;
+  box-shadow: 0 1px 2px rgba(154, 52, 18, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: background-color 0.15s, transform 0.05s, box-shadow 0.15s;
 }
+button:hover, .button:hover { background: var(--accent-hover); color: var(--accent-text); }
+button:active { transform: translateY(1px); }
+button:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--accent-ring); }
 
-button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); min-height: 40px; padding: 8px 14px; }
-button:disabled { opacity: .6; cursor: default; }
+button.secondary {
+  min-height: 42px;
+  padding: 8px 16px;
+  background: #fff;
+  color: var(--text);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: none;
+}
+button.secondary:hover { background: var(--bg); border-color: #b5aa9b; color: var(--text); }
 
-.form-error { color: var(--danger); margin: 12px 0 0; }
-.success { color: var(--ok); }
+button:disabled { opacity: 0.6; cursor: default; transform: none; }
+
+/* Крутилка в кнопці, поки йде запит */
+button[aria-busy="true"]::before {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Повідомлення ---------- */
+
+.form-error {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-line);
+  color: var(--danger);
+  font-weight: 600;
+}
+/* Сторінки працівників ставлять .form-error і на звичайні рядки статусу: там без рамки */
+p.form-error:not([role="alert"]) { padding: 0; background: none; border: 0; }
+
+.success { color: var(--ok); font-weight: 600; }
 .muted { color: var(--muted); }
-.urgent { background: var(--urgent-bg); }
 
-h2 { font-size: 18px; margin: 0 0 12px; }
+/* ---------- Сторінки працівників (вхід, диспетчер, інспектор) ---------- */
 
-.request-item { cursor: pointer; }
-.request-item:hover { border-color: var(--accent); }
+main:has(#login-form) { max-width: 440px; padding-top: 48px; }
+#login-form button[type="submit"] { width: 100%; }
+
+.urgent { background: var(--urgent-bg); border-color: var(--urgent-line); box-shadow: inset 4px 0 0 var(--accent), var(--shadow); }
+
+.request-item { cursor: pointer; transition: box-shadow 0.15s, transform 0.15s, border-color 0.15s; }
+.request-item:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); border-color: var(--line-strong); }
+.request-item.urgent:hover { box-shadow: inset 4px 0 0 var(--accent), var(--shadow-hover); }
 .request-item p { margin: 6px 0 0; }
 
 .row-head {
@@ -109,44 +341,42 @@ h2 { font-size: 18px; margin: 0 0 12px; }
 
 .badge {
   display: inline-block;
-  padding: 3px 8px;
+  padding: 3px 10px;
   font-size: 13px;
-  font-weight: 600;
-  border-radius: 6px;
+  font-weight: 700;
+  border-radius: 999px;
   background: var(--bg);
   border: 1px solid var(--line);
+  color: var(--muted);
 }
-
 .badge-urgent { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
-.badge-missed { background: #fbeaea; color: var(--danger); border-color: #f1c0be; }
+.badge-missed { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line); }
 
 .detail-grid {
   display: grid;
-  grid-template-columns: minmax(120px, 160px) 1fr;
-  gap: 8px 12px;
-  margin: 12px 0 0;
+  grid-template-columns: minmax(120px, 170px) 1fr;
+  gap: 10px 14px;
+  margin: 14px 0 0;
 }
-
 .detail-grid dt { color: var(--muted); font-weight: 600; }
 .detail-grid dd { margin: 0; word-break: break-word; }
 
 @media (max-width: 520px) {
   .detail-grid { grid-template-columns: 1fr; gap: 2px; }
-  .detail-grid dt { margin-top: 8px; }
+  .detail-grid dt { margin-top: 10px; }
 }
 
 .photo-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
-
 .photo-grid img {
   display: block;
   width: 100%;
   height: 110px;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line);
 }
 
@@ -154,11 +384,357 @@ h2 { font-size: 18px; margin: 0 0 12px; }
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 10px;
+  margin-bottom: 14px;
 }
-
 .date-bar > div { flex: 1 1 180px; }
 .date-bar label { margin-top: 0; }
+
+/* ---------- Форма заявки клієнта (T-04) ---------- */
+
+.hero { margin: 8px 0 20px; }
+.hero h1 { font-size: 30px; margin-bottom: 8px; }
+.lead { color: var(--muted); font-size: 17px; margin: 0; }
+
+.request-card { padding: 8px 20px 24px; }
+
+fieldset.step { margin: 0; padding: 18px 0 4px; border: 0; border-top: 1px solid var(--line); min-width: 0; }
+fieldset.step:first-of-type { border-top: 0; }
+/* float виносить легенду з рамки fieldset: інакше браузер малює лінію крізь заголовок кроку */
+fieldset.step > legend {
+  float: left;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+fieldset.step > legend + * { clear: both; }
+/* Відступ під заголовком кроку задаємо легенді: у поля після float-елемента margin-top «з'їдається» */
+fieldset.step > legend { margin-bottom: 14px; }
+fieldset.step > legend + label, fieldset.step > legend + .row-2 > div > label { margin-top: 0; }
+@media (max-width: 599px) {
+  /* На телефоні ім'я і телефон одне під одним: другій парі потрібен звичайний відступ */
+  fieldset.step > legend + .row-2 > div + div > label { margin-top: 14px; }
+}
+fieldset.roof-types { margin-top: 14px; }
+fieldset.roof-types legend { margin-top: 0; }
+
+/* ---------- Сторінка заявки: форма + «Як це працює» ---------- */
+
+main.request-layout { max-width: 1140px; display: grid; gap: 8px 32px; }
+.request-main { min-width: 0; }
+
+.aside-card h2 { font-size: 17px; font-weight: 800; margin-bottom: 16px; }
+
+.how { list-style: none; margin: 0; padding: 0; counter-reset: how; }
+.how li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 0 0 18px 44px;
+  counter-increment: how;
+}
+.how li:last-child { padding-bottom: 0; }
+.how li::before {
+  content: counter(how);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1.5px solid var(--urgent-line);
+}
+/* Лінія, що з'єднує кроки */
+.how li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 34px;
+  bottom: 4px;
+  width: 1.5px;
+  background: var(--line);
+}
+.how strong { font-size: 15px; }
+.how span { color: var(--muted); font-size: 14px; line-height: 1.45; }
+
+.aside-note {
+  display: grid;
+  gap: 2px;
+  padding: 16px 18px 16px 52px;
+  border-radius: var(--radius);
+  background: var(--urgent-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23c2410c'%3E%3Cpath d='M12 2.5s-6.5 7.2-6.5 12A6.5 6.5 0 0 0 18.5 14.5c0-4.8-6.5-12-6.5-12Z'/%3E%3C/svg%3E") 18px 18px / 20px no-repeat;
+  border: 1px solid var(--urgent-line);
+  font-size: 14px;
+}
+.aside-note strong { font-size: 15px; }
+.aside-note span { color: var(--muted); }
+
+@media (min-width: 1024px) {
+  main.request-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+  /* Панель лишається на місці, поки форма прокручується; з'являється на рівні картки форми */
+  .request-aside { position: sticky; top: 96px; margin-top: 150px; }
+}
+fieldset.step legend .num {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 14px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+fieldset.step > label:first-of-type { margin-top: 14px; }
+
+/* Ім'я і телефон в один ряд на ширшому екрані */
+.row-2 { display: grid; gap: 0 14px; }
+.row-2 > div { min-width: 0; }
+
+/* Дата: найближчі робочі дні кнопками + календар для інших */
+.date-quick {
+  display: flex;
+  gap: 8px;
+  margin: 0 -4px;
+  padding: 2px 4px 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+button.date-chip {
+  flex: none;
+  flex-direction: column;
+  gap: 0;
+  min-width: 68px;
+  min-height: 60px;
+  padding: 8px 10px;
+  background: #fff;
+  color: var(--text);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: none;
+  line-height: 1.25;
+}
+button.date-chip:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+button.date-chip .wd { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+button.date-chip .dm { font-size: 15px; font-weight: 800; white-space: nowrap; }
+button.date-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.date-chip[aria-pressed="true"] .wd { color: rgba(255, 255, 255, 0.85); }
+
+label.sub-label { margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--muted); }
+input.date-input { max-width: 260px; }
+
+.req { color: var(--accent); }
+.optional { color: var(--muted); font-weight: 500; }
+
+/* Тип даху: картки замість випадаючого списку. Розкритий список малює система, і його не
+   оформити; картки видно всі одразу, і на телефоні вибір - один дотик. */
+fieldset.roof-types { margin: 0; padding: 0; border: 0; min-width: 0; }
+fieldset.roof-types legend { padding: 0; margin: 18px 0 8px; font-size: 15px; font-weight: 700; }
+
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 84px;
+  margin: 0;
+  padding: 14px 40px 14px 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  cursor: pointer;
+  font-weight: 500;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+.tile:hover { border-color: #b5aa9b; }
+.tile:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.tile:has(input:focus-visible) { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-ring); }
+
+.tile input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.tile input[type="radio"]:checked { border-color: var(--accent); box-shadow: inset 0 0 0 5px var(--accent); }
+.tile input[type="radio"]:focus-visible { outline: none; }
+
+.tile-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.tile-sub { font-size: 13px; line-height: 1.35; color: var(--muted); }
+
+.tiles[aria-invalid="true"] .tile { border-color: var(--danger-line); background: var(--danger-soft); }
+
+/* Картки-галочки: «Дах тече зараз» і згода */
+.choice {
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.choice:hover { border-color: var(--line-strong); }
+.choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choice:has(input:focus-visible) { box-shadow: 0 0 0 4px var(--accent-ring); }
+.choice .choice-text { display: grid; gap: 2px; }
+.choice .choice-title { font-weight: 700; }
+.choice .choice-sub { color: var(--muted); font-size: 14px; font-weight: 500; }
+
+.urgent-choice .choice-title::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23c2410c'%3E%3Cpath d='M12 2.5s-6.5 7.2-6.5 12A6.5 6.5 0 0 0 18.5 14.5c0-4.8-6.5-12-6.5-12Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.consent-choice.choice { background: var(--bg); }
+.consent-choice.choice:has(input:checked) { background: var(--accent-soft); }
+
+/* Область для фото */
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 14px 0 0;
+  padding: 26px 16px;
+  text-align: center;
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+.dropzone:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-ring); }
+.dropzone[aria-invalid="true"] { border-color: var(--danger); background: var(--danger-soft); }
+.dropzone[data-full="true"] { cursor: default; opacity: 0.7; }
+.dropzone[data-full="true"]:hover { border-color: var(--line-strong); background: #fff; }
+
+.dropzone-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c2410c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 4h-5L7.5 6.5H4.5a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2V8.5a2 2 0 0 0-2-2h-3z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E") center / 26px no-repeat,
+    var(--accent-soft);
+}
+.dropzone-title { font-weight: 700; }
+.dropzone-sub { color: var(--muted); font-size: 14px; }
+.dropzone-sub .link { color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.thumb {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.thumb .thumb-size {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 1px 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(28, 25, 23, 0.62);
+  border-radius: 999px;
+}
+.thumb button.thumb-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(28, 25, 23, 0.68) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E") center / 16px no-repeat;
+  box-shadow: none;
+}
+.thumb button.thumb-remove:hover { background-color: var(--danger); }
+.photo-count { color: var(--muted); font-size: 14px; font-weight: 600; margin-top: 8px; }
+
+.actions { margin: 24px 0 0; }
+.actions button { width: 100%; min-height: 54px; font-size: 17px; }
+
+/* Заявку прийнято */
+.success-card { padding: 32px 20px; text-align: center; }
+.success-card:focus { outline: none; }
+.success-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23067647' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 34px no-repeat,
+    var(--ok-soft);
+}
+.ticket {
+  margin: 20px auto;
+  max-width: 340px;
+  padding: 18px 16px;
+  border: 2px dashed var(--urgent-line);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+.ticket-label { color: var(--muted); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.request-number { font-size: 44px; font-weight: 800; letter-spacing: -0.02em; color: var(--accent); margin: 2px 0 10px; }
+.success-card .next { max-width: 460px; margin: 0 auto 20px; color: var(--muted); }
+
+@media (min-width: 600px) {
+  main { padding-top: 32px; }
+  h1 { font-size: 30px; }
+  .hero h1 { font-size: 38px; }
+  .card { padding: 24px; }
+  .request-card { padding: 8px 32px 32px; }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .row-2 { grid-template-columns: 1fr 1fr; }
+  .actions button { width: auto; min-width: 240px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { transition: none !important; animation: none !important; }
+}
 
 [hidden] { display: none !important; }
