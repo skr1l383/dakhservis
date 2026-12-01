@@ -65,8 +65,8 @@
 ### [ ] T-06. Скасування заявки клієнтом
 - Закриває: AC-3.1 – AC-3.3
 - Залежить від: T-05
-- Що зробити: POST /api/requests/cancel, кнопка на status.html.
-- Тест: tests/client-cancel.test.ts
+- Що зробити: POST /api/requests/cancel, кнопка на status.html з підтвердженням.
+- Тест: tests/client-cancel.test.ts, tests/client-status-page.test.ts (кнопка скасування на сторінці)
 - Виконує: Олександр
 
 ### [ ] T-07. Заявка від диспетчера за дзвінком
