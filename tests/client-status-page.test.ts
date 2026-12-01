@@ -51,6 +51,13 @@ describe('T-05: сторінка статусу заявки', () => {
     expect(script).toContain('/status.html?number=')
   })
 
+  it('AC-3.1: на сторінці статусу є кнопка скасування з підтвердженням, що звертається до /api/requests/cancel', () => {
+    expect(html).toMatch(/id="cancel-btn"/)
+    expect(html).toMatch(/id="cancel-confirm"/)
+    const script = fs.readFileSync(path.join(config.publicDir, 'js/pages/status.js'), 'utf8')
+    expect(script).toContain("'/api/requests/cancel'")
+  })
+
   it('Інші вимоги: сторінка розрахована на смартфон', () => {
     expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">')
   })

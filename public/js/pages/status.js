@@ -44,8 +44,13 @@ function renderResult(data) {
   $('r-pill').textContent = data.status === 'assigned' ? pill.text : data.statusText
   $('r-status-text').textContent = data.statusText
   show($('r-status-text'), data.status === 'assigned')
-  $('r-status-hint').textContent = HINT[data.status] ?? ''
-  show($('r-status-hint'), Boolean(HINT[data.status]))
+  // Диспетчер завжди вказує причину (AC-7.2), тож скасування без причини - це скасування клієнтом
+  const hint =
+    data.status === 'cancelled' && !data.cancelReason
+      ? 'Ви скасували цю заявку. Якщо огляд знову знадобиться, подайте нову заявку.'
+      : HINT[data.status]
+  $('r-status-hint').textContent = hint ?? ''
+  show($('r-status-hint'), Boolean(hint))
 
   // Етапи: пройдені, поточний і майбутні; для скасованої заявки етапи не показуємо
   const progress = $('r-progress')
@@ -68,14 +73,18 @@ function renderResult(data) {
     show($('r-verdict-next'), result.needsRepair)
   }
 
-  show($('r-cancel'), data.status === 'cancelled')
+  show($('r-cancel'), data.status === 'cancelled' && Boolean(data.cancelReason))
   $('r-cancel-reason').textContent = data.cancelReason ? `Причина: ${data.cancelReason}` : ''
-  show($('r-cancel-reason'), Boolean(data.cancelReason))
 
   $('r-address').textContent = data.address
   $('r-roof').textContent = roofText(data.roofType, data.roofTypeOther)
   $('r-desired').textContent = formatYmd(data.desiredDate)
   $('r-created').textContent = formatInstant(data.createdAt)
+
+  // Скасувати можна лише до огляду (AC-3.1, AC-3.2); сервер однаково перевіряє це сам
+  show($('cancel-area'), data.canCancel)
+  closeConfirm()
+  $('confirm-number').textContent = `№ ${data.number}`
 
   lookupView.hidden = true
   resultView.hidden = false
@@ -83,16 +92,20 @@ function renderResult(data) {
   resultView.focus()
 }
 
+// Номер і телефон останнього успішного пошуку: потрібні, щоб скасувати саме цю заявку.
+// Живуть лише в пам'яті сторінки, нікуди не зберігаються.
+let lastLookup = null
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault()
   clearFieldErrors(form)
   formError.hidden = true
   setBusy(true)
   try {
-    const data = await api('POST', '/api/requests/status', {
-      number: form.number.value,
-      phone: form.phone.value,
-    })
+    const lookup = { number: form.number.value, phone: form.phone.value }
+    const data = await api('POST', '/api/requests/status', lookup)
+    lastLookup = lookup
+    show($('r-notice'), false)
     renderResult(data)
   } catch (error) {
     const text = error.status === 404 ? 'Заявку не знайдено. Перевірте номер і телефон, вказаний у заявці.' : showFieldErrors(form, error)
@@ -105,7 +118,59 @@ form.addEventListener('submit', async (event) => {
   }
 })
 
+// ---------- Скасування (T-06) ----------
+
+function openConfirm() {
+  show($('cancel-btn'), false)
+  show($('cancel-confirm'), true)
+  $('cancel-no').focus()
+}
+
+function closeConfirm() {
+  show($('cancel-confirm'), false)
+  show($('cancel-btn'), true)
+  show($('cancel-error'), false)
+}
+
+$('cancel-btn').addEventListener('click', openConfirm)
+$('cancel-no').addEventListener('click', () => {
+  closeConfirm()
+  $('cancel-btn').focus()
+})
+
+$('cancel-yes').addEventListener('click', async () => {
+  const yes = $('cancel-yes')
+  yes.disabled = true
+  yes.setAttribute('aria-busy', 'true')
+  try {
+    const data = await api('POST', '/api/requests/cancel', lastLookup)
+    renderResult(data)
+    // Щойно скасовано: зеленого повідомлення досить, та сама підказка в картці була б повтором
+    show($('r-notice'), true)
+    show($('r-status-hint'), false)
+  } catch (error) {
+    // Напр., диспетчер щойно призначив чи інспектор провів огляд: показуємо причину і свіжий статус
+    $('cancel-error').textContent = error.message
+    show($('cancel-error'), true)
+    if (error.status === 409) {
+      const fresh = await api('POST', '/api/requests/status', lastLookup).catch(() => null)
+      if (fresh && !fresh.canCancel) {
+        renderResult(fresh)
+        formError.hidden = true
+        show($('r-notice'), false)
+        $('r-status-hint').textContent = error.message
+        show($('r-status-hint'), true)
+      }
+    }
+  } finally {
+    yes.disabled = false
+    yes.removeAttribute('aria-busy')
+  }
+})
+
 $('again-btn').addEventListener('click', () => {
+  lastLookup = null
+  show($('r-notice'), false)
   form.reset()
   resultView.hidden = true
   lookupView.hidden = false

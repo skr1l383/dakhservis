@@ -11,3 +11,8 @@ export function create(req: Request, res: Response) {
 export function status(req: Request, res: Response) {
   ok(res, requestService.getStatusForClient(req.body))
 }
+
+/** Скасування заявки клієнтом за номером і телефоном. */
+export function cancel(req: Request, res: Response) {
+  ok(res, requestService.cancelByClient(req.body))
+}

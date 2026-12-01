@@ -1,6 +1,11 @@
 // Заявка з боку клієнта: створення (T-03, також диспетчер за дзвінком у T-07) і статус (T-05).
 import { CANCELLED_BY, PHOTO_KIND, STATUS } from '../constants.ts'
-import { findClientRequest, insertNewRequest, type ClientRequestRow } from '../models/requestModel.ts'
+import {
+  cancelActiveRequest,
+  findClientRequest,
+  insertNewRequest,
+  type ClientRequestRow,
+} from '../models/requestModel.ts'
 import { AppError } from '../utils/AppError.ts'
 import { now } from '../utils/clock.ts'
 import { formatUaDate } from '../utils/dates.ts'
@@ -70,10 +75,32 @@ function toClientView(row: ClientRequestRow) {
   }
 }
 
+/** Заявка клієнта за номером і телефоном; однакова відповідь для «немає номера» і «телефон не той» (AC-2.2, AC-2.3). */
+function findOwnRequest(number: number, phone: string): ClientRequestRow {
+  const row = findClientRequest(number, phone)
+  if (!row) throw AppError.notFound('Заявку не знайдено')
+  return row
+}
+
 export function getStatusForClient(body: unknown) {
   const { number, phone } = parseClientLookup(body)
-  const row = findClientRequest(number, phone)
-  // Однакова відповідь для «немає такого номера» і «телефон не той» (AC-2.2, AC-2.3)
-  if (!row) throw AppError.notFound('Заявку не знайдено')
-  return toClientView(row)
+  return toClientView(findOwnRequest(number, phone))
+}
+
+/** Скасування клієнтом (AC-3.1, AC-3.2): лише до огляду і без причини (Р-5). */
+export function cancelByClient(body: unknown) {
+  const { number, phone } = parseClientLookup(body)
+  const row = findOwnRequest(number, phone)
+
+  if (!cancelActiveRequest(row.id, CANCELLED_BY.CLIENT, null, now().toISOString())) {
+    // Статус читаємо ще раз: він міг змінитися між пошуком і скасуванням
+    const current = findOwnRequest(number, phone)
+    throw AppError.conflict(
+      'WRONG_STATUS',
+      current.status === STATUS.INSPECTED
+        ? 'Огляд уже проведено, тому заявку скасувати не можна'
+        : 'Заявку вже скасовано',
+    )
+  }
+  return toClientView(findOwnRequest(number, phone))
 }

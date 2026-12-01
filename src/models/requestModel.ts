@@ -187,6 +187,28 @@ export function findClientRequest(id: number, phone: string): ClientRequestRow |
     .get(id, phone) as ClientRequestRow | undefined
 }
 
+/**
+ * Скасовує заявку, лише якщо вона ще «Нова» або «Призначена» (перевірка в тому самому UPDATE,
+ * тож одночасна зміна статусу іншою людиною не проскочить). Інспектор і дата прибираються:
+ * за моделлю даних вони є лише в assigned і inspected (plan.md). Повертає, чи скасовано.
+ */
+export function cancelActiveRequest(
+  id: number,
+  cancelledBy: 'client' | 'dispatcher',
+  reason: string | null,
+  cancelledAt: string,
+): boolean {
+  const result = getDb()
+    .prepare(
+      `UPDATE requests
+       SET status = ?, cancelled_by = ?, cancel_reason = ?, cancelled_at = ?,
+           inspector_id = NULL, inspection_date = NULL
+       WHERE id = ? AND status IN (?, ?)`,
+    )
+    .run(STATUS.CANCELLED, cancelledBy, reason, cancelledAt, id, STATUS.NEW, STATUS.ASSIGNED)
+  return result.changes > 0
+}
+
 /** Нова заявка завжди «Нова» і зі згодою (без згоди її не створити, AC-1.3). Повертає номер. */
 export function insertNewRequest(row: NewRequestRow): number {
   const result = getDb()

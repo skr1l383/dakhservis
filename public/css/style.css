@@ -735,10 +735,10 @@ fieldset.roof-types legend { padding: 0; margin: 18px 0 8px; font-size: 15px; fo
 main.narrow { max-width: 640px; }
 
 .status-card { padding: 22px; }
-.status-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.status-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .status-number { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
-.status-text { font-size: 20px; font-weight: 800; margin: 14px 0 18px; }
-.status-hint { color: var(--muted); margin: 14px 0 18px; }
+.status-text { font-size: 20px; font-weight: 800; margin: 0 0 18px; }
+.status-hint { color: var(--muted); margin: 0 0 18px; }
 
 .status-pill {
   flex: none;
@@ -793,6 +793,45 @@ main.narrow { max-width: 640px; }
 .verdict-repair .verdict-title { color: var(--accent-hover); }
 .verdict-next { font-weight: 700; }
 .cancel-note .verdict-title { color: var(--muted); }
+
+/* Скасування заявки клієнтом (T-06) */
+.cancel-area { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+button.danger-link {
+  min-height: 40px;
+  padding: 8px 0;
+  background: none;
+  color: var(--danger);
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button.danger-link:hover { background: none; color: #912018; }
+
+button.danger { background: var(--danger); box-shadow: 0 1px 2px rgba(145, 32, 24, 0.3); }
+button.danger:hover { background: #912018; }
+button.danger:focus-visible { box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.2); }
+
+.confirm {
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-line);
+}
+.confirm-title { margin: 0; font-size: 17px; font-weight: 800; }
+.confirm p.muted { margin: 6px 0 0; }
+.confirm .form-error { margin-top: 10px; }
+.confirm-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+.notice-ok {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--ok-soft);
+  border: 1px solid #abefc6;
+  color: var(--ok);
+  font-weight: 700;
+}
 
 @media (min-width: 600px) {
   main { padding-top: 32px; }

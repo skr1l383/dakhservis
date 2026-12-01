@@ -43,6 +43,7 @@
     </section>
 
     <section id="result-view" hidden tabindex="-1" aria-live="polite">
+      <p class="notice-ok" id="r-notice" hidden>Заявку скасовано. Якщо огляд знову знадобиться, подайте нову заявку.</p>
       <article class="card status-card">
         <div class="status-head">
           <div>
@@ -68,8 +69,8 @@
         </div>
 
         <div class="cancel-note" id="r-cancel" hidden>
-          <div class="verdict-title">Заявку скасовано</div>
-          <p id="r-cancel-reason" hidden></p>
+          <div class="verdict-title">Скасував диспетчер</div>
+          <p id="r-cancel-reason"></p>
         </div>
 
         <dl class="detail-grid">
@@ -78,6 +79,19 @@
           <dt>Бажана дата</dt><dd id="r-desired"></dd>
           <dt>Подано</dt><dd id="r-created"></dd>
         </dl>
+
+        <div class="cancel-area" id="cancel-area" hidden>
+          <button type="button" class="danger-link" id="cancel-btn">Скасувати заявку</button>
+          <div class="confirm" id="cancel-confirm" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text" hidden>
+            <p class="confirm-title" id="confirm-title">Скасувати заявку <span id="confirm-number"></span>?</p>
+            <p class="muted" id="confirm-text">Відновити її не вийде. Якщо огляд знову знадобиться, доведеться подати нову заявку.</p>
+            <p class="form-error" id="cancel-error" role="alert" hidden></p>
+            <div class="confirm-actions">
+              <button type="button" class="danger" id="cancel-yes">Так, скасувати</button>
+              <button type="button" class="secondary" id="cancel-no">Ні, залишити</button>
+            </div>
+          </div>
+        </div>
       </article>
 
       <p><button type="button" class="secondary" id="again-btn">Перевірити іншу заявку</button></p>
