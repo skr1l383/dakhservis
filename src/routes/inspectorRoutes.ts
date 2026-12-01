@@ -14,3 +14,4 @@ inspectorRoutes.post(
   uploadPhotos(MAX_RESULT_PHOTOS),
   inspectorInspectionController.submitResult,
 )
+inspectorRoutes.post('/inspections/:id/missed', inspectorInspectionController.markMissed)

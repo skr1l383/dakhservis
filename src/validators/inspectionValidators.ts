@@ -1,6 +1,7 @@
 import { MAX_RESULT_PHOTOS } from '../constants.ts'
 import { detectImageMime } from '../middleware/upload.ts'
 import { AppError, type FieldIssue } from '../utils/AppError.ts'
+import { requiredText } from './common.ts'
 
 export interface ValidatedPhoto {
   buffer: Buffer
@@ -56,4 +57,12 @@ export function validateInspectionResult(body: unknown, rawFiles: unknown) {
     comment: comment || null,
     photos,
   }
+}
+
+export function validateMissedBody(body: unknown): { comment: string } {
+  const data = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {}
+  const issues: FieldIssue[] = []
+  const comment = requiredText(issues, data.comment, 'comment', 'Вкажіть причину, чому огляд не відбувся', 2000)
+  if (issues.length > 0) throw AppError.validation(issues)
+  return { comment }
 }
