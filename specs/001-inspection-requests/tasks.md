@@ -109,42 +109,42 @@
 
 ## Денис
 
-### [ ] T-08. Список заявок диспетчера
+### [x] T-08. Список заявок диспетчера
 - Закриває: AC-5.1 – AC-5.4
 - Залежить від: T-02 (T-03 не потрібна: заявки в тестах через tests/fixtures.ts)
 - Що зробити: tests/fixtures.ts з `insertRequest()`; GET /api/dispatcher/requests, GET /api/dispatcher/requests/:id, GET /api/photos/:id, сторінка staff/dispatcher.html зі списком і карткою заявки.
 - Тест: tests/dispatcher-list.test.ts
 - Виконує: Денис
 
-### [ ] T-09. Призначення і перепризначення, ліміт 4 на день
+### [x] T-09. Призначення і перепризначення, ліміт 4 на день
 - Закриває: AC-6.1 – AC-6.7
 - Залежить від: T-08
 - Що зробити: GET /api/dispatcher/inspectors, PUT /api/dispatcher/requests/:id/assignment, вибір інспектора і дати в картці. Правило дат: utils/dates.ts (якщо T-03 ще не злита, домовитись з Олександром, хто перший додає файл).
 - Тест: tests/assignment.test.ts
 - Виконує: Денис
 
-### [ ] T-11. Сторінка інспектора
+### [x] T-11. Сторінка інспектора
 - Закриває: AC-8.1 – AC-8.3
 - Залежить від: T-09
 - Що зробити: GET /api/inspector/inspections, GET /api/inspector/inspections/:id, staff/inspector.html під телефон.
 - Тест: tests/inspector-list.test.ts
 - Виконує: Денис
 
-### [ ] T-12. Результат огляду
+### [x] T-12. Результат огляду
 - Закриває: AC-9.1 – AC-9.5, AC-11.1
 - Залежить від: T-11
 - Що зробити: POST /api/inspector/inspections/:id/result, форма результату з фото.
 - Тест: tests/inspection-result.test.ts
 - Виконує: Денис
 
-### [ ] T-13. Огляд не відбувся
+### [x] T-13. Огляд не відбувся
 - Закриває: AC-10.1 – AC-10.4
 - Залежить від: T-11 (для AC-10.4 потрібна T-05)
 - Що зробити: POST /api/inspector/inspections/:id/missed, позначка в списку диспетчера.
 - Тест: tests/inspection-missed.test.ts
 - Виконує: Денис
 
-### [ ] T-16. Інша дата в інспектора (можна відкласти)
+### [x] T-16. Інша дата в інспектора (можна відкласти)
 - Закриває: AC-8.4
 - Залежить від: T-11
 - Тест: tests/inspector-list.test.ts
