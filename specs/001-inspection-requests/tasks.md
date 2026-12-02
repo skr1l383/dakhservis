@@ -79,7 +79,7 @@
 ### [ ] T-10. Скасування диспетчером і терміновість
 - Закриває: AC-7.1 – AC-7.5
 - Залежить від: T-08 (картка заявки)
-- Що зробити: POST /api/dispatcher/requests/:id/cancel, PUT /api/dispatcher/requests/:id/urgent, кнопки в картці заявки.
+- Що зробити: POST /api/dispatcher/requests/:id/cancel, PUT /api/dispatcher/requests/:id/urgent; блок «Дії із заявкою» в картці (терміновість, скасування з причиною); повідомлення про успішну дію вгорі картки.
 - Тест: tests/dispatcher-cancel-urgent.test.ts
 - Виконує: Олександр
 

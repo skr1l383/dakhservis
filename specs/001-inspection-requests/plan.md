@@ -201,8 +201,8 @@ POST /api/requests/cancel, тіло `{ "number", "phone" }` з тими сами
 | POST /api/dispatcher/requests | заявка за дзвінком: ті самі поля й правила, що в клієнта; `created_by_user_id` = диспетчер; без галочки згоди - 400 з полем `consent` «спершу запитайте згоду клієнта» (Р-6) | AC-4.1 – AC-4.4 |
 | GET /api/dispatcher/inspectors | список інспекторів для призначення | AC-6.1 |
 | PUT /api/dispatcher/requests/:id/assignment | `{ inspectorId, date }` | AC-6.1 – AC-6.7, AC-10.3 |
-| POST /api/dispatcher/requests/:id/cancel | `{ reason }` | AC-7.1 – AC-7.3 |
-| PUT /api/dispatcher/requests/:id/urgent | `{ urgent }` | AC-7.4, AC-7.5 |
+| POST /api/dispatcher/requests/:id/cancel | `{ reason }`: причина обов'язкова, до 500 символів (порожня → 400 з полем `reason`); лише `new` і `assigned`, інакше 409 `WRONG_STATUS`; той самий одним-`UPDATE`-скасувальник, що й у клієнта (T-06), тож інспектор і дата прибираються; відповідь - картка заявки | AC-7.1 – AC-7.3 |
+| PUT /api/dispatcher/requests/:id/urgent | `{ urgent: true \| false }` (інше → 400 з полем `urgent`); у спеці немає обмеження за статусом, тож дозволено в будь-якому; відповідь - картка заявки | AC-7.4, AC-7.5 |
 | PUT /api/dispatcher/requests/:id/result | `{ needsRepair, comment }` | AC-11.2, AC-11.3 |
 
 ### Інспектор (роль `inspector`)
