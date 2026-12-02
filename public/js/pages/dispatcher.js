@@ -314,6 +314,104 @@ function renderActionsSection(req, onUpdated) {
   return card
 }
 
+// T-14: виправлення результату (AC-11.2, AC-11.3). Форма прихована за кнопкою, щоб результат
+// інспектора не змінили випадково.
+function renderCorrection(req, onUpdated) {
+  const wrap = el('div', 'correction')
+
+  const openBtn = el('button', 'secondary', 'Виправити результат')
+  openBtn.type = 'button'
+
+  const form = document.createElement('form')
+  form.noValidate = true
+  form.className = 'correction-form'
+  form.hidden = true
+
+  const fieldset = el('fieldset', 'roof-types')
+  fieldset.append(el('legend', '', 'Висновок'))
+  const tiles = el('div', 'tiles tiles-2')
+  for (const [value, title, sub] of [
+    ['true', 'Потрібен ремонт', 'Коментар обовʼязковий'],
+    ['false', 'Ремонт не потрібен', 'Коментар за бажанням'],
+  ]) {
+    const tile = el('label', 'tile')
+    const radio = document.createElement('input')
+    radio.type = 'radio'
+    radio.name = 'needsRepair'
+    radio.value = value
+    // defaultChecked і defaultValue - щоб «Скасувати» (form.reset) повертало збережений результат
+    radio.defaultChecked = String(Boolean(req.needsRepair)) === value
+    tile.append(radio, el('span', 'tile-title', title), el('span', 'tile-sub', sub))
+    tiles.append(tile)
+  }
+  const repairErr = el('p', 'field-error')
+  repairErr.dataset.errorFor = 'needsRepair'
+  repairErr.hidden = true
+  fieldset.append(tiles, repairErr)
+
+  const commentLabel = el('label', '', 'Коментар')
+  commentLabel.htmlFor = 'correction-comment'
+  const comment = document.createElement('textarea')
+  comment.id = 'correction-comment'
+  comment.name = 'comment'
+  comment.maxLength = 2000
+  comment.defaultValue = req.resultComment ?? ''
+  const commentErr = el('p', 'field-error')
+  commentErr.dataset.errorFor = 'comment'
+  commentErr.hidden = true
+  const hint = el('p', 'hint', 'Клієнт побачить виправлений висновок і коментар. Фото інспектора не змінюються.')
+
+  const saveBtn = el('button', '', 'Зберегти виправлення')
+  saveBtn.type = 'submit'
+  const closeBtn = el('button', 'secondary', 'Скасувати')
+  closeBtn.type = 'button'
+  const actions = el('p', 'confirm-actions')
+  actions.append(saveBtn, closeBtn)
+  const formErr = el('p', 'form-error')
+  formErr.hidden = true
+
+  form.append(fieldset, commentLabel, comment, commentErr, hint, actions, formErr)
+
+  openBtn.addEventListener('click', () => {
+    openBtn.hidden = true
+    form.hidden = false
+    comment.focus()
+  })
+  closeBtn.addEventListener('click', () => {
+    form.reset()
+    clearFieldErrors(form)
+    form.hidden = true
+    openBtn.hidden = false
+    openBtn.focus()
+  })
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    clearFieldErrors(form)
+    formErr.hidden = true
+    saveBtn.disabled = true
+    const checked = form.querySelector('input[name="needsRepair"]:checked')
+    try {
+      const updated = await api('PUT', `/api/dispatcher/requests/${req.id}/result`, {
+        needsRepair: checked ? checked.value === 'true' : null,
+        comment: comment.value,
+      })
+      onUpdated(updated, 'Результат виправлено. Клієнт бачить новий висновок.')
+    } catch (err) {
+      const msg = showFieldErrors(form, err)
+      if (msg) {
+        formErr.textContent = msg
+        formErr.hidden = false
+      }
+    } finally {
+      saveBtn.disabled = false
+    }
+  })
+
+  wrap.append(openBtn, form)
+  return wrap
+}
+
 function renderDetail(req, inspectors, onUpdated, noticeText = '') {
   const frag = document.createDocumentFragment()
 
@@ -371,6 +469,7 @@ function renderDetail(req, inspectors, onUpdated, noticeText = '') {
     if (req.resultAt) addDetailRow(resGrid, 'Дата внесення', formatDateTime(req.resultAt))
     if (req.resultCorrectedAt) addDetailRow(resGrid, 'Виправлено диспетчером', formatDateTime(req.resultCorrectedAt))
     resCard.append(resGrid)
+    resCard.append(renderCorrection(req, onUpdated))
     frag.append(resCard)
     frag.append(renderPhotosSection('Фото інспектора', req.resultPhotos))
   }

@@ -209,6 +209,25 @@ export function cancelActiveRequest(
   return result.changes > 0
 }
 
+/**
+ * Виправлення результату диспетчером (AC-11.2): лише для проведеного огляду. result_at лишається
+ * часом огляду, а час виправлення - окремо (клієнт його не бачить, Р-7). Повертає, чи виправлено.
+ */
+export function correctInspectionResult(
+  id: number,
+  needsRepair: boolean,
+  comment: string | null,
+  correctedAt: string,
+): boolean {
+  const result = getDb()
+    .prepare(
+      `UPDATE requests SET needs_repair = ?, result_comment = ?, result_corrected_at = ?
+       WHERE id = ? AND status = ?`,
+    )
+    .run(needsRepair ? 1 : 0, comment, correctedAt, id, STATUS.INSPECTED)
+  return result.changes > 0
+}
+
 /** Ставить або знімає позначку «термінова» (AC-7.4, AC-7.5). Повертає, чи знайдено заявку. */
 export function setRequestUrgent(id: number, urgent: boolean): boolean {
   const result = getDb().prepare('UPDATE requests SET is_urgent = ? WHERE id = ?').run(urgent ? 1 : 0, id)

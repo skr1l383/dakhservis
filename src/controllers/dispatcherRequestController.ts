@@ -18,6 +18,10 @@ export function cancel(req: Request, res: Response) {
   ok(res, dispatcherRequestService.cancelByDispatcher(String(req.params.id ?? ''), req.body))
 }
 
+export function correctResult(req: Request, res: Response) {
+  ok(res, dispatcherRequestService.correctResult(String(req.params.id ?? ''), req.body))
+}
+
 export function setUrgent(req: Request, res: Response) {
   ok(res, dispatcherRequestService.setUrgency(String(req.params.id ?? ''), req.body))
 }

@@ -338,6 +338,12 @@ main:has(#login-form) { max-width: 440px; padding-top: 48px; }
 .action-row > .form-error { flex-basis: 100%; }
 .cancel-form { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--line); }
 .cancel-form textarea { min-height: 72px; }
+
+/* Виправлення результату диспетчером (T-14) */
+.correction { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.correction-form fieldset.roof-types { margin-top: 0; }
+.tiles.tiles-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.correction-form textarea { min-height: 90px; }
 .back-link a { text-decoration: none; }
 #login-form button[type="submit"] { width: 100%; }
 

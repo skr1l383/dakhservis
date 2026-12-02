@@ -3,6 +3,7 @@ import { listPhotosByRequestId, type PhotoRow } from '../models/photoModel.ts'
 import {
   assignRequest,
   cancelActiveRequest,
+  correctInspectionResult,
   countInspectorDayLoad,
   findDispatcherRequestById,
   listDispatcherRequests,
@@ -14,6 +15,7 @@ import { AppError } from '../utils/AppError.ts'
 import { now } from '../utils/clock.ts'
 import { validateAssignmentBody } from '../validators/assignmentValidators.ts'
 import { parseCancelReason, parseUrgent } from '../validators/dispatcherActionValidators.ts'
+import { validateInspectionResult } from '../validators/inspectionValidators.ts'
 
 function parseId(raw: string): number {
   if (!/^[1-9]\d*$/.test(raw)) throw AppError.notFound('Заявку не знайдено')
@@ -117,6 +119,25 @@ export function cancelByDispatcher(rawId: string, body: unknown) {
     // Статус змінився між читанням і скасуванням (наприклад, інспектор щойно вніс результат)
     const current = findDispatcherRequestById(id)!
     throw AppError.conflict('WRONG_STATUS', NOT_CANCELLABLE[current.status] ?? 'Заявку вже не можна скасувати')
+  }
+  return getRequestById(String(id))
+}
+
+const NO_RESULT_YET = 'Результату ще немає: виправити можна лише проведений огляд'
+
+/**
+ * Виправлення результату (AC-11.2, AC-11.3). Правила ті самі, що в інспектора (T-12), тому й
+ * перевірка та сама; фото не передаємо і не змінюємо (Р-9).
+ */
+export function correctResult(rawId: string, body: unknown) {
+  const id = parseId(rawId)
+  const existing = findDispatcherRequestById(id)
+  if (!existing) throw AppError.notFound('Заявку не знайдено')
+  if (existing.status !== STATUS.INSPECTED) throw AppError.conflict('WRONG_STATUS', NO_RESULT_YET)
+
+  const { needsRepair, comment } = validateInspectionResult(body, undefined)
+  if (!correctInspectionResult(id, needsRepair, comment, now().toISOString())) {
+    throw AppError.conflict('WRONG_STATUS', NO_RESULT_YET)
   }
   return getRequestById(String(id))
 }
