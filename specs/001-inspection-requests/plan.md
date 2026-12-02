@@ -196,7 +196,7 @@ POST /api/requests/cancel, тіло `{ "number", "phone" }` з тими сами
 
 | Метод і шлях | Що робить | AC |
 |---|---|---|
-| GET /api/dispatcher/requests?status=&inspectorId= | список, термінові першими, далі від найстаріших | AC-5.1 – AC-5.3, AC-5.5, AC-5.6, AC-3.3 |
+| GET /api/dispatcher/requests?status=&inspectorId= | список, термінові першими, далі від найстаріших. Фільтри необов'язкові і діють разом: `status` - одне зі значень `status` (інше → 400 з полем `status`), `inspectorId` - id інспектора (не інспектор чи не число → 400 з полем `inspectorId`). Порожній параметр означає «усі». Порядок той самий | AC-5.1 – AC-5.3, AC-5.5, AC-5.6, AC-3.3 |
 | GET /api/dispatcher/requests/:id | заявка з усіма полями і фото | AC-5.4 |
 | POST /api/dispatcher/requests | заявка за дзвінком: ті самі поля й правила, що в клієнта; `created_by_user_id` = диспетчер; без галочки згоди - 400 з полем `consent` «спершу запитайте згоду клієнта» (Р-6) | AC-4.1 – AC-4.4 |
 | GET /api/dispatcher/inspectors | список інспекторів для призначення | AC-6.1 |
