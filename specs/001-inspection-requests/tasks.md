@@ -69,7 +69,7 @@
 - Тест: tests/client-cancel.test.ts, tests/client-status-page.test.ts (кнопка скасування на сторінці)
 - Виконує: Олександр
 
-### [ ] T-07. Заявка від диспетчера за дзвінком
+### [x] T-07. Заявка від диспетчера за дзвінком
 - Закриває: AC-4.1 – AC-4.4
 - Залежить від: T-02, T-03
 - Що зробити: POST /api/dispatcher/requests (ті самі перевірки, що в T-03); сторінка staff/new-request.html з тією ж формою, що в клієнта (спільний js/pages/client-form.js), і кнопка «Нова заявка за дзвінком» на staff/dispatcher.html.
