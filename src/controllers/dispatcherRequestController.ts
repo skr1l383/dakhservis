@@ -13,3 +13,11 @@ export function getById(req: Request, res: Response) {
 export function assign(req: Request, res: Response) {
   ok(res, dispatcherRequestService.assignRequestToInspector(String(req.params.id ?? ''), req.body))
 }
+
+export function cancel(req: Request, res: Response) {
+  ok(res, dispatcherRequestService.cancelByDispatcher(String(req.params.id ?? ''), req.body))
+}
+
+export function setUrgent(req: Request, res: Response) {
+  ok(res, dispatcherRequestService.setUrgency(String(req.params.id ?? ''), req.body))
+}

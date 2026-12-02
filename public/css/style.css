@@ -331,6 +331,13 @@ main:has(#login-form) { max-width: 440px; padding-top: 48px; }
 .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .page-head h1 { margin: 8px 0; }
 .back-link { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
+
+/* Дії диспетчера в картці заявки (T-10) */
+.action-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.action-row > p.muted { flex: 1 1 260px; margin: 0; }
+.action-row > .form-error { flex-basis: 100%; }
+.cancel-form { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--line); }
+.cancel-form textarea { min-height: 72px; }
 .back-link a { text-decoration: none; }
 #login-form button[type="submit"] { width: 100%; }
 

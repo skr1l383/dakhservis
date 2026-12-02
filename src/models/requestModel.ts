@@ -209,6 +209,12 @@ export function cancelActiveRequest(
   return result.changes > 0
 }
 
+/** Ставить або знімає позначку «термінова» (AC-7.4, AC-7.5). Повертає, чи знайдено заявку. */
+export function setRequestUrgent(id: number, urgent: boolean): boolean {
+  const result = getDb().prepare('UPDATE requests SET is_urgent = ? WHERE id = ?').run(urgent ? 1 : 0, id)
+  return result.changes > 0
+}
+
 /** Нова заявка завжди «Нова» і зі згодою (без згоди її не створити, AC-1.3). Повертає номер. */
 export function insertNewRequest(row: NewRequestRow): number {
   const result = getDb()

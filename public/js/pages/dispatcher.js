@@ -228,8 +228,97 @@ function renderAssignmentSection(req, inspectors, onUpdated, noticeText) {
   return card
 }
 
+// T-10: терміновість (AC-7.4, AC-7.5) і скасування з причиною (AC-7.1 – AC-7.3)
+function renderActionsSection(req, onUpdated) {
+  const card = el('section', 'card')
+  card.append(el('h2', '', 'Дії із заявкою'))
+
+  const urgentRow = el('div', 'action-row')
+  urgentRow.append(
+    el(
+      'p',
+      'muted',
+      req.isUrgent
+        ? 'Заявка термінова і стоїть угорі списку.'
+        : 'Якщо в клієнта тече зараз, позначте заявку терміновою: вона підніметься вгору списку.',
+    ),
+  )
+  const urgentBtn = el('button', 'secondary', req.isUrgent ? 'Зняти позначку «Термінова»' : 'Позначити терміновою')
+  urgentBtn.type = 'button'
+  const urgentErr = el('p', 'form-error')
+  urgentErr.hidden = true
+  urgentBtn.addEventListener('click', async () => {
+    urgentBtn.disabled = true
+    urgentErr.hidden = true
+    try {
+      const updated = await api('PUT', `/api/dispatcher/requests/${req.id}/urgent`, { urgent: !req.isUrgent })
+      onUpdated(updated, updated.isUrgent ? 'Заявку позначено терміновою' : 'Позначку «Термінова» знято')
+    } catch (err) {
+      urgentErr.textContent = err.message
+      urgentErr.hidden = false
+    } finally {
+      urgentBtn.disabled = false
+    }
+  })
+  urgentRow.append(urgentBtn, urgentErr)
+  card.append(urgentRow)
+
+  // Скасувати можна лише до огляду; сервер перевіряє це сам, тут лише не показуємо зайвого
+  if (req.status === 'new' || req.status === 'assigned') {
+    const form = document.createElement('form')
+    form.noValidate = true
+    form.className = 'cancel-form'
+
+    const label = el('label', '', 'Причина скасування')
+    label.htmlFor = 'cancel-reason'
+    const reason = document.createElement('textarea')
+    reason.id = 'cancel-reason'
+    reason.name = 'reason'
+    reason.maxLength = 500
+    reason.rows = 2
+    reason.placeholder = 'Наприклад: дубль заявки № 12, адреса поза межами області'
+    const hint = el('p', 'hint', 'Клієнт побачить цю причину у статусі своєї заявки.')
+    const reasonErr = el('p', 'field-error')
+    reasonErr.dataset.errorFor = 'reason'
+    reasonErr.hidden = true
+
+    const cancelBtn = el('button', 'danger', 'Скасувати заявку')
+    cancelBtn.type = 'submit'
+    const btnWrap = el('p')
+    btnWrap.append(cancelBtn)
+    const formErr = el('p', 'form-error')
+    formErr.hidden = true
+
+    form.append(label, reason, hint, reasonErr, btnWrap, formErr)
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      clearFieldErrors(form)
+      formErr.hidden = true
+      cancelBtn.disabled = true
+      try {
+        const updated = await api('POST', `/api/dispatcher/requests/${req.id}/cancel`, { reason: reason.value })
+        onUpdated(updated, 'Заявку скасовано. Клієнт побачить причину у статусі заявки.')
+      } catch (err) {
+        const msg = showFieldErrors(form, err)
+        if (msg) {
+          formErr.textContent = msg
+          formErr.hidden = false
+        }
+      } finally {
+        cancelBtn.disabled = false
+      }
+    })
+    card.append(form)
+  }
+
+  return card
+}
+
 function renderDetail(req, inspectors, onUpdated, noticeText = '') {
   const frag = document.createDocumentFragment()
+
+  // Повідомлення про успішну дію - вгорі картки: після скасування блоку призначення вже немає
+  if (noticeText) frag.append(el('p', 'notice-ok', noticeText))
 
   const headerCard = el('section', `card${req.isUrgent ? ' urgent' : ''}`)
   const head = el('div', 'row-head')
@@ -266,8 +355,10 @@ function renderDetail(req, inspectors, onUpdated, noticeText = '') {
   frag.append(headerCard)
 
   if (req.status === 'new' || req.status === 'assigned') {
-    frag.append(renderAssignmentSection(req, inspectors, onUpdated, noticeText))
+    frag.append(renderAssignmentSection(req, inspectors, onUpdated, ''))
   }
+
+  frag.append(renderActionsSection(req, onUpdated))
 
   frag.append(renderPhotosSection('Фото від клієнта', req.requestPhotos))
 
