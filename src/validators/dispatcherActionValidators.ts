@@ -11,6 +11,10 @@ export function parseListFilters(query: unknown): { status?: Status; inspectorId
   const issues: FieldIssue[] = []
   const filters: { status?: Status; inspectorId?: number } = {}
 
+  // ?status=a&status=b приходить масивом: це не «усі», а помилка запиту (T-19)
+  if (Array.isArray(data.status)) issues.push({ field: 'status', message: 'Оберіть один статус' })
+  if (Array.isArray(data.inspectorId)) issues.push({ field: 'inspectorId', message: 'Оберіть одного інспектора' })
+
   const status = typeof data.status === 'string' ? data.status.trim() : ''
   if (status) {
     if (STATUSES.includes(status)) filters.status = status as Status

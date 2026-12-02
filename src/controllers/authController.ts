@@ -13,7 +13,7 @@ const cookieBase = {
 
 export async function login(req: Request, res: Response) {
   const { login, password } = parseLogin(req.body)
-  const result = await authService.login(login, password)
+  const result = await authService.login(login, password, req.ip ?? req.socket.remoteAddress ?? 'unknown')
   res.cookie(authService.SESSION_COOKIE, result.token, { ...cookieBase, maxAge: authService.SESSION_HOURS * 3600_000 })
   ok(res, { ...result.user, home: result.home })
 }
