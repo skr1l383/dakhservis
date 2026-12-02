@@ -7,10 +7,14 @@ const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 const PHOTO_TYPES = ['image/jpeg', 'image/png']
 
 const form = document.getElementById('request-form')
+// Та сама форма і для клієнта (/api/requests), і для диспетчера за дзвінком (T-07):
+// сторінка диспетчера вказує свою адресу в data-endpoint
+const endpoint = form.dataset.endpoint ?? '/api/requests'
 const formView = document.getElementById('form-view')
 const successView = document.getElementById('success-view')
 const formError = document.getElementById('form-error')
 const submitBtn = document.getElementById('submit-btn')
+const submitLabel = submitBtn.textContent // «Надіслати заявку» у клієнта, «Зберегти заявку» в диспетчера
 const roofOtherBlock = document.getElementById('roof-other-block')
 const roofTiles = document.getElementById('roof-tiles')
 const photosInput = form.elements.namedItem('photos')
@@ -260,7 +264,7 @@ dropzone.addEventListener('drop', (event) => {
 function setBusy(busy) {
   submitBtn.disabled = busy
   submitBtn.setAttribute('aria-busy', String(busy))
-  submitBtn.textContent = busy ? 'Надсилаємо…' : 'Надіслати заявку'
+  submitBtn.textContent = busy ? 'Надсилаємо…' : submitLabel
 }
 
 form.addEventListener('submit', async (event) => {
@@ -278,7 +282,7 @@ form.addEventListener('submit', async (event) => {
 
   setBusy(true)
   try {
-    const result = await apiForm('POST', '/api/requests', data)
+    const result = await apiForm('POST', endpoint, data)
     showSuccess(result.number)
   } catch (error) {
     const text = showFieldErrors(form, error)
@@ -306,7 +310,8 @@ function showSuccess(number) {
   lastNumber = number
   document.getElementById('request-number').textContent = `№ ${number}`
   // Номер переносимо на сторінку статусу, телефон - ні: йому не місце в адресі сторінки
-  document.getElementById('status-link').href = `/status.html?number=${encodeURIComponent(number)}`
+  const statusLink = document.getElementById('status-link')
+  if (statusLink) statusLink.href = `/status.html?number=${encodeURIComponent(number)}`
   // Буфер обміну працює лише на https і localhost; на інших адресах кнопку не показуємо
   copyBtn.hidden = !navigator.clipboard
   copyBtn.textContent = 'Скопіювати номер'

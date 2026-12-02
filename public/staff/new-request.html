@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#c2410c">
+  <title>Нова заявка за дзвінком - ДахСервіс</title>
+  <link rel="preload" href="/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="top">
+    <span class="brand">ДахСервіс</span>
+    <span class="who" id="who"></span>
+    <button type="button" class="secondary" id="logout">Вийти</button>
+  </header>
+
+  <main>
+    <p class="back-link"><a href="/staff/dispatcher.html">← До списку заявок</a></p>
+
+    <section id="form-view">
+      <div class="hero">
+        <h1>Нова заявка за дзвінком</h1>
+        <p class="lead">Внесіть дані зі слів клієнта. Після збереження продиктуйте йому номер заявки.</p>
+      </div>
+
+      <form id="request-form" class="card request-card" data-endpoint="/api/dispatcher/requests" novalidate>
+        <fieldset class="step">
+          <legend><span class="num">1</span>Контакти</legend>
+
+          <div class="row-2">
+            <div>
+              <label for="clientName">Ім'я клієнта <span class="req" aria-hidden="true">*</span></label>
+              <input id="clientName" name="clientName" type="text" autocomplete="off" maxlength="100" placeholder="Як звертатися до клієнта" required>
+              <div class="field-error" data-error-for="clientName" hidden></div>
+            </div>
+            <div>
+              <label for="phone">Телефон <span class="req" aria-hidden="true">*</span></label>
+              <input id="phone" name="phone" type="tel" autocomplete="off" inputmode="tel" placeholder="067 123 45 67" aria-describedby="phone-hint" required>
+              <div class="field-error" data-error-for="phone" hidden></div>
+            </div>
+          </div>
+          <div class="hint" id="phone-hint">Скажіть клієнту: за номером заявки і цим телефоном він побачить статус на сайті.</div>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><span class="num">2</span>Дах</legend>
+
+          <label for="address">Адреса будинку чи складу <span class="req" aria-hidden="true">*</span></label>
+          <input id="address" name="address" type="text" autocomplete="off" maxlength="300" placeholder="Місто, вулиця, номер будинку" required>
+          <div class="field-error" data-error-for="address" hidden></div>
+
+          <fieldset class="roof-types">
+            <legend>Тип даху <span class="req" aria-hidden="true">*</span></legend>
+            <div class="tiles" id="roof-tiles">
+              <label class="tile">
+                <input type="radio" name="roofType" value="metal_tile" required>
+                <span class="tile-title">Металочерепиця</span>
+                <span class="tile-sub">Металеві листи, схожі на черепицю</span>
+              </label>
+              <label class="tile">
+                <input type="radio" name="roofType" value="profiled_sheet">
+                <span class="tile-title">Профнастил</span>
+                <span class="tile-sub">Металеві листи з хвилями чи ребрами</span>
+              </label>
+              <label class="tile">
+                <input type="radio" name="roofType" value="bitumen_tile">
+                <span class="tile-title">Бітумна черепиця</span>
+                <span class="tile-sub">Мʼякі гнучкі плитки</span>
+              </label>
+              <label class="tile">
+                <input type="radio" name="roofType" value="slate">
+                <span class="tile-title">Шифер</span>
+                <span class="tile-sub">Сірі хвилясті листи</span>
+              </label>
+              <label class="tile">
+                <input type="radio" name="roofType" value="flat_soft">
+                <span class="tile-title">Плоска мʼяка покрівля</span>
+                <span class="tile-sub">Рулонне покриття на плоскому даху</span>
+              </label>
+              <label class="tile">
+                <input type="radio" name="roofType" value="other">
+                <span class="tile-title">Інше</span>
+                <span class="tile-sub">Опишете своїми словами</span>
+              </label>
+            </div>
+            <div class="field-error" data-error-for="roofType" hidden></div>
+          </fieldset>
+
+          <div id="roof-other-block" hidden>
+            <label for="roofTypeOther">Який саме дах? <span class="req" aria-hidden="true">*</span></label>
+            <input id="roofTypeOther" name="roofTypeOther" type="text" maxlength="100" placeholder="Наприклад, глиняна черепиця">
+            <div class="field-error" data-error-for="roofTypeOther" hidden></div>
+          </div>
+
+          <label for="description">Що сталося <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="description" name="description" maxlength="2000" placeholder="Зі слів клієнта: де тече, відколи, що вже пробували" required></textarea>
+          <div class="field-error" data-error-for="description" hidden></div>
+
+          <label class="check choice urgent-choice">
+            <input type="checkbox" name="isUrgent" value="on">
+            <span class="choice-text">
+              <span class="choice-title">Дах тече зараз</span>
+              <span class="choice-sub">Клієнт каже, що тече зараз. Заявка буде вгорі списку.</span>
+            </span>
+          </label>
+          <div class="field-error" data-error-for="isUrgent" hidden></div>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><span class="num">3</span>Огляд</legend>
+
+          <p class="field-title" id="date-title">Бажана дата <span class="req" aria-hidden="true">*</span></p>
+          <div class="date-quick" id="date-quick" role="group" aria-labelledby="date-title"></div>
+          <label for="desiredDate" class="sub-label">або інша дата в календарі</label>
+          <input id="desiredDate" name="desiredDate" type="date" class="date-input" aria-describedby="date-hint" required>
+          <div class="hint" id="date-hint">Від завтра і до 30 днів наперед, лише робочі дні (пн–пт). Дату огляду ви призначите після збереження.</div>
+          <div class="field-error" data-error-for="desiredDate" hidden></div>
+        </fieldset>
+
+        <fieldset class="step">
+          <legend><span class="num">4</span>Фото <span class="optional">· необов'язково</span></legend>
+
+          <label class="dropzone" id="dropzone" for="photos">
+            <input id="photos" name="photos" type="file" accept="image/jpeg,image/png" multiple data-max-photos="5" class="visually-hidden" aria-describedby="photos-hint">
+            <span class="dropzone-icon" aria-hidden="true"></span>
+            <span class="dropzone-title" id="dropzone-title">Додайте фото даху</span>
+            <span class="dropzone-sub" id="photos-hint"><span class="link">Виберіть файли</span> або перетягніть сюди · до 5 фото JPEG чи PNG, кожне до 10 МБ</span>
+          </label>
+          <ul class="thumbs" id="thumbs" hidden></ul>
+          <div class="photo-count" id="photo-count" hidden></div>
+          <div class="field-error" data-error-for="photos" hidden></div>
+        </fieldset>
+
+        <label class="check choice consent-choice">
+          <input type="checkbox" name="consent" value="on" required>
+          <span class="choice-text">
+            <span class="choice-title">Клієнт погодився на обробку персональних даних <span class="req" aria-hidden="true">*</span></span>
+            <span class="choice-sub">Запитайте по телефону, перш ніж зберігати заявку.</span>
+          </span>
+        </label>
+        <div class="field-error" data-error-for="consent" hidden></div>
+
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <p class="actions"><button type="submit" id="submit-btn">Зберегти заявку</button></p>
+      </form>
+    </section>
+
+    <section id="success-view" class="card success-card" hidden tabindex="-1">
+      <div class="success-icon" aria-hidden="true"></div>
+      <h1>Заявку створено</h1>
+      <p class="muted">Продиктуйте клієнту номер заявки: за ним і своїм телефоном він побачить статус.</p>
+
+      <div class="ticket">
+        <div class="ticket-label">Номер заявки</div>
+        <div class="request-number" id="request-number"></div>
+        <button type="button" class="secondary" id="copy-number-btn" hidden>Скопіювати номер</button>
+      </div>
+
+      <p class="success-actions">
+        <a class="button" href="/staff/dispatcher.html">До списку заявок</a>
+        <button type="button" class="secondary" id="new-request-btn">Внести ще одну заявку</button>
+      </p>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initStaffPage } from '/js/staff.js'
+    initStaffPage()
+  </script>
+  <script type="module" src="/js/pages/client-form.js"></script>
+</body>
+</html>

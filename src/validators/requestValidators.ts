@@ -33,7 +33,15 @@ export const PHONE_EXAMPLE_MESSAGE = 'Введіть український но
 /** Рядок без пробілів по краях; усе, що не рядок (наприклад, поле надіслане двічі), вважаємо порожнім. */
 const trimmed = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 
-export function parseNewRequest(body: unknown, rawFiles: unknown): NewRequestInput {
+export const CLIENT_CONSENT_MESSAGE = 'Без згоди на обробку персональних даних подати заявку не можна'
+// Диспетчер вносить заявку за дзвінком, тож галочку ставить він, коли клієнт погодився (Р-6, AC-4.4)
+export const DISPATCHER_CONSENT_MESSAGE = 'Спершу запитайте згоду клієнта на обробку персональних даних і поставте галочку'
+
+export function parseNewRequest(
+  body: unknown,
+  rawFiles: unknown,
+  consentMessage: string = CLIENT_CONSENT_MESSAGE,
+): NewRequestInput {
   const data = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {}
   const issues: FieldIssue[] = []
 
@@ -76,9 +84,7 @@ export function parseNewRequest(body: unknown, rawFiles: unknown): NewRequestInp
   if (!desiredDate) issues.push({ field: 'desiredDate', message: 'Оберіть бажану дату огляду' })
   else if (dateIssue) issues.push({ field: 'desiredDate', message: DESIRED_DATE_MESSAGE[dateIssue] })
 
-  if (!isChecked(data.consent)) {
-    issues.push({ field: 'consent', message: 'Без згоди на обробку персональних даних подати заявку не можна' })
-  }
+  if (!isChecked(data.consent)) issues.push({ field: 'consent', message: consentMessage })
 
   const photos = validatePhotos(issues, rawFiles, MAX_REQUEST_PHOTOS)
 

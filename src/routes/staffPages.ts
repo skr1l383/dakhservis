@@ -9,6 +9,7 @@ import { loadUser } from '../middleware/authenticate.ts'
 const PAGE_ROLE: Record<string, Role> = {
   '/dispatcher.html': ROLE.DISPATCHER,
   '/inspector.html': ROLE.INSPECTOR,
+  '/new-request.html': ROLE.DISPATCHER,
 }
 
 export const staffPages = Router()

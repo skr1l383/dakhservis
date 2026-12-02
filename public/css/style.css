@@ -326,6 +326,12 @@ p.form-error:not([role="alert"]) { padding: 0; background: none; border: 0; }
 /* ---------- Сторінки працівників (вхід, диспетчер, інспектор) ---------- */
 
 main:has(#login-form) { max-width: 440px; padding-top: 48px; }
+
+/* Заголовок сторінки з кнопкою дії праворуч (список заявок диспетчера) */
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.page-head h1 { margin: 8px 0; }
+.back-link { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
+.back-link a { text-decoration: none; }
 #login-form button[type="submit"] { width: 100%; }
 
 .urgent { background: var(--urgent-bg); border-color: var(--urgent-line); box-shadow: inset 4px 0 0 var(--accent), var(--shadow); }

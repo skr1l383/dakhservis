@@ -10,7 +10,11 @@ import { AppError } from '../utils/AppError.ts'
 import { now } from '../utils/clock.ts'
 import { formatUaDate } from '../utils/dates.ts'
 import { parseClientLookup } from '../validators/clientLookupValidators.ts'
-import { parseNewRequest } from '../validators/requestValidators.ts'
+import {
+  CLIENT_CONSENT_MESSAGE,
+  DISPATCHER_CONSENT_MESSAGE,
+  parseNewRequest,
+} from '../validators/requestValidators.ts'
 import { persistWithPhotos } from './photoStorage.ts'
 
 /**
@@ -18,7 +22,11 @@ import { persistWithPhotos } from './photoStorage.ts'
  * Поля й правила однакові (AC-4.2).
  */
 export function createRequest(body: unknown, files: unknown, createdByUserId: number | null): { number: number } {
-  const input = parseNewRequest(body, files)
+  const input = parseNewRequest(
+    body,
+    files,
+    createdByUserId === null ? CLIENT_CONSENT_MESSAGE : DISPATCHER_CONSENT_MESSAGE,
+  )
   const createdAt = now().toISOString()
 
   const number = persistWithPhotos(input.photos, PHOTO_KIND.REQUEST, createdAt, () =>
