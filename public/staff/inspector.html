@@ -3,6 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#c2410c">
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ДахСервіс">
   <title>Мої огляди - ДахСервіс</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
@@ -15,20 +21,20 @@
   <main id="app">
     <section id="list-view">
       <h1>Мої огляди</h1>
+      <div class="date-quick" id="day-chips" role="group" aria-label="День оглядів"></div>
       <div class="date-bar">
         <div>
-          <label for="inspection-date">Дата оглядів</label>
-          <input type="date" id="inspection-date">
+          <label for="inspection-date" class="sub-label">або інший день у календарі</label>
+          <input type="date" id="inspection-date" class="date-input">
         </div>
-        <button type="button" class="secondary" id="today-btn">Сьогодні</button>
       </div>
-      <p id="day-subtitle" class="muted"></p>
-      <p id="list-status" class="muted">Завантаження…</p>
+      <p id="day-subtitle" class="day-subtitle"></p>
+      <p id="list-status" class="muted"></p>
       <div id="inspections-list"></div>
     </section>
 
     <section id="detail-view" hidden>
-      <p><button type="button" class="secondary" id="back-to-list">← До списку</button></p>
+      <p><button type="button" class="back-button" id="back-to-list">← До списку</button></p>
       <div id="inspection-detail"></div>
     </section>
   </main>

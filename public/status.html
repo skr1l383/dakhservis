@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#c2410c">
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ДахСервіс">
+  <title>Статус заявки - ДахСервіс</title>
+  <link rel="preload" href="/fonts/manrope-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">ДахСервіс</a>
+    <nav class="header-nav">
+      <a href="/">Нова заявка</a>
+    </nav>
+  </header>
+
+  <main class="narrow">
+    <section id="lookup-view">
+      <div class="hero">
+        <h1>Статус заявки</h1>
+        <p class="lead">Введіть номер заявки і телефон, який ви вказали в ній.</p>
+      </div>
+
+      <form id="status-form" class="card" novalidate>
+        <div class="row-2">
+          <div>
+            <label for="number">Номер заявки</label>
+            <input id="number" name="number" type="text" inputmode="numeric" autocomplete="off" placeholder="Наприклад, 17" required>
+            <div class="field-error" data-error-for="number" hidden></div>
+          </div>
+          <div>
+            <label for="phone">Телефон</label>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="067 123 45 67" required>
+            <div class="field-error" data-error-for="phone" hidden></div>
+          </div>
+        </div>
+
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <p class="actions"><button type="submit" id="submit-btn">Показати статус</button></p>
+      </form>
+    </section>
+
+    <section id="result-view" hidden tabindex="-1" aria-live="polite">
+      <p class="notice-ok" id="r-notice" hidden>Заявку скасовано. Якщо огляд знову знадобиться, подайте нову заявку.</p>
+      <article class="card status-card">
+        <div class="status-head">
+          <div>
+            <div class="ticket-label">Заявка</div>
+            <div class="status-number" id="r-number"></div>
+          </div>
+          <span class="status-pill" id="r-pill"></span>
+        </div>
+
+        <p class="status-text" id="r-status-text" hidden></p>
+        <p class="status-hint" id="r-status-hint" hidden></p>
+
+        <ol class="progress" id="r-progress" aria-label="Етапи заявки">
+          <li data-step="new">Прийнята</li>
+          <li data-step="assigned">Призначено огляд</li>
+          <li data-step="inspected">Огляд проведено</li>
+        </ol>
+
+        <div class="verdict" id="r-verdict" hidden>
+          <div class="verdict-title" id="r-verdict-title"></div>
+          <p class="verdict-comment" id="r-verdict-comment" hidden></p>
+          <p class="verdict-next" id="r-verdict-next" hidden>Диспетчер зателефонує вам щодо ремонту.</p>
+        </div>
+
+        <div class="cancel-note" id="r-cancel" hidden>
+          <div class="verdict-title">Скасував диспетчер</div>
+          <p id="r-cancel-reason"></p>
+        </div>
+
+        <dl class="detail-grid">
+          <dt>Адреса</dt><dd id="r-address"></dd>
+          <dt>Тип даху</dt><dd id="r-roof"></dd>
+          <dt>Бажана дата</dt><dd id="r-desired"></dd>
+          <dt>Подано</dt><dd id="r-created"></dd>
+        </dl>
+
+        <div class="cancel-area" id="cancel-area" hidden>
+          <button type="button" class="danger-link" id="cancel-btn">Скасувати заявку</button>
+          <div class="confirm" id="cancel-confirm" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text" hidden>
+            <p class="confirm-title" id="confirm-title">Скасувати заявку <span id="confirm-number"></span>?</p>
+            <p class="muted" id="confirm-text">Відновити її не вийде. Якщо огляд знову знадобиться, доведеться подати нову заявку.</p>
+            <p class="form-error" id="cancel-error" role="alert" hidden></p>
+            <div class="confirm-actions">
+              <button type="button" class="danger" id="cancel-yes">Так, скасувати</button>
+              <button type="button" class="secondary" id="cancel-no">Ні, залишити</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <p><button type="button" class="secondary" id="again-btn">Перевірити іншу заявку</button></p>
+    </section>
+  </main>
+
+  <script type="module" src="/js/pages/status.js"></script>
+</body>
+</html>

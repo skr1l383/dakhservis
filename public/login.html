@@ -3,6 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#c2410c">
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ДахСервіс">
   <title>Вхід для працівників - ДахСервіс</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
@@ -11,7 +17,11 @@
     <a class="brand" href="/">ДахСервіс</a>
   </header>
   <main>
-    <h1>Вхід для працівників</h1>
+    <div class="login-head">
+      <img src="/img/icon.svg" alt="" width="56" height="56">
+      <h1>Вхід для працівників</h1>
+      <p class="muted">Для диспетчера та інспекторів ДахСервісу</p>
+    </div>
     <form id="login-form" class="card" novalidate>
       <label for="login">Логін</label>
       <input id="login" name="login" type="text" autocomplete="username" autocapitalize="none" required>
@@ -24,6 +34,7 @@
       <p class="form-error" id="form-error" role="alert" hidden></p>
       <p><button type="submit">Увійти</button></p>
     </form>
+    <p class="login-foot"><a href="/">← Подати заявку як клієнт</a></p>
   </main>
   <script type="module" src="/js/pages/login.js"></script>
 </body>

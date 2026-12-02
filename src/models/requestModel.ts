@@ -29,15 +29,32 @@ export interface DispatcherRequestRow {
   result_corrected_at: string | null
 }
 
-export function listDispatcherRequests(): DispatcherRequestRow[] {
+export interface DispatcherListFilters {
+  status?: Status
+  inspectorId?: number
+}
+
+/** Список диспетчера; фільтри T-15 необов'язкові і діють разом, порядок той самий (AC-5.2). */
+export function listDispatcherRequests(filters: DispatcherListFilters = {}): DispatcherRequestRow[] {
+  const where: string[] = []
+  const params: (string | number)[] = []
+  if (filters.status) {
+    where.push('r.status = ?')
+    params.push(filters.status)
+  }
+  if (filters.inspectorId) {
+    where.push('r.inspector_id = ?')
+    params.push(filters.inspectorId)
+  }
   return getDb()
     .prepare(
       `SELECT r.*, u.name AS inspector_name
        FROM requests r
        LEFT JOIN users u ON u.id = r.inspector_id
+       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
        ORDER BY r.is_urgent DESC, r.created_at ASC, r.id ASC`,
     )
-    .all() as unknown as DispatcherRequestRow[]
+    .all(...params) as unknown as DispatcherRequestRow[]
 }
 
 export function findDispatcherRequestById(id: number): DispatcherRequestRow | undefined {
@@ -155,6 +172,83 @@ export interface NewRequestRow {
   is_urgent: boolean
   created_by_user_id: number | null
   created_at: string
+}
+
+export interface ClientRequestRow {
+  id: number
+  status: Status
+  created_at: string
+  address: string
+  roof_type: RoofType
+  roof_type_other: string | null
+  desired_date: string
+  inspection_date: string | null
+  needs_repair: number | null
+  result_comment: string | null
+  cancelled_by: string | null
+  cancel_reason: string | null
+}
+
+/**
+ * Заявка для клієнта: шукаємо одразу за номером і телефоном, тож чужу заявку цей запит
+ * не поверне взагалі. Вибираємо лише поля, які клієнту можна бачити (plan.md).
+ */
+export function findClientRequest(id: number, phone: string): ClientRequestRow | undefined {
+  return getDb()
+    .prepare(
+      `SELECT id, status, created_at, address, roof_type, roof_type_other, desired_date,
+              inspection_date, needs_repair, result_comment, cancelled_by, cancel_reason
+       FROM requests
+       WHERE id = ? AND phone = ?`,
+    )
+    .get(id, phone) as ClientRequestRow | undefined
+}
+
+/**
+ * Скасовує заявку, лише якщо вона ще «Нова» або «Призначена» (перевірка в тому самому UPDATE,
+ * тож одночасна зміна статусу іншою людиною не проскочить). Інспектор і дата прибираються:
+ * за моделлю даних вони є лише в assigned і inspected (plan.md). Повертає, чи скасовано.
+ */
+export function cancelActiveRequest(
+  id: number,
+  cancelledBy: 'client' | 'dispatcher',
+  reason: string | null,
+  cancelledAt: string,
+): boolean {
+  const result = getDb()
+    .prepare(
+      `UPDATE requests
+       SET status = ?, cancelled_by = ?, cancel_reason = ?, cancelled_at = ?,
+           inspector_id = NULL, inspection_date = NULL
+       WHERE id = ? AND status IN (?, ?)`,
+    )
+    .run(STATUS.CANCELLED, cancelledBy, reason, cancelledAt, id, STATUS.NEW, STATUS.ASSIGNED)
+  return result.changes > 0
+}
+
+/**
+ * Виправлення результату диспетчером (AC-11.2): лише для проведеного огляду. result_at лишається
+ * часом огляду, а час виправлення - окремо (клієнт його не бачить, Р-7). Повертає, чи виправлено.
+ */
+export function correctInspectionResult(
+  id: number,
+  needsRepair: boolean,
+  comment: string | null,
+  correctedAt: string,
+): boolean {
+  const result = getDb()
+    .prepare(
+      `UPDATE requests SET needs_repair = ?, result_comment = ?, result_corrected_at = ?
+       WHERE id = ? AND status = ?`,
+    )
+    .run(needsRepair ? 1 : 0, comment, correctedAt, id, STATUS.INSPECTED)
+  return result.changes > 0
+}
+
+/** Ставить або знімає позначку «термінова» (AC-7.4, AC-7.5). Повертає, чи знайдено заявку. */
+export function setRequestUrgent(id: number, urgent: boolean): boolean {
+  const result = getDb().prepare('UPDATE requests SET is_urgent = ? WHERE id = ?').run(urgent ? 1 : 0, id)
+  return result.changes > 0
 }
 
 /** Нова заявка завжди «Нова» і зі згодою (без згоди її не створити, AC-1.3). Повертає номер. */

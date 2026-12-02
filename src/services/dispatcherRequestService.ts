@@ -1,15 +1,21 @@
-import { MAX_INSPECTIONS_PER_DAY, PHOTO_KIND, STATUS } from '../constants.ts'
+import { CANCELLED_BY, MAX_INSPECTIONS_PER_DAY, PHOTO_KIND, STATUS } from '../constants.ts'
 import { listPhotosByRequestId, type PhotoRow } from '../models/photoModel.ts'
 import {
   assignRequest,
+  cancelActiveRequest,
+  correctInspectionResult,
   countInspectorDayLoad,
   findDispatcherRequestById,
   listDispatcherRequests,
+  setRequestUrgent,
   type DispatcherRequestRow,
 } from '../models/requestModel.ts'
 import { findInspectorById } from '../models/userModel.ts'
 import { AppError } from '../utils/AppError.ts'
+import { now } from '../utils/clock.ts'
 import { validateAssignmentBody } from '../validators/assignmentValidators.ts'
+import { parseCancelReason, parseListFilters, parseUrgent } from '../validators/dispatcherActionValidators.ts'
+import { validateInspectionResult } from '../validators/inspectionValidators.ts'
 
 function parseId(raw: string): number {
   if (!/^[1-9]\d*$/.test(raw)) throw AppError.notFound('Заявку не знайдено')
@@ -48,8 +54,12 @@ function toPhotoDto(photo: PhotoRow) {
   }
 }
 
-export function listRequests() {
-  return listDispatcherRequests().map(toListItem)
+export function listRequests(query: unknown = {}) {
+  const filters = parseListFilters(query)
+  if (filters.inspectorId && !findInspectorById(filters.inspectorId)) {
+    throw AppError.validation([{ field: 'inspectorId', message: 'Оберіть інспектора зі списку' }])
+  }
+  return listDispatcherRequests(filters).map(toListItem)
 }
 
 export function getRequestById(rawId: string) {
@@ -91,5 +101,55 @@ export function assignRequestToInspector(rawId: string, body: unknown) {
   }
 
   assignRequest(id, inspectorId, date)
+  return getRequestById(String(id))
+}
+
+const NOT_CANCELLABLE: Partial<Record<string, string>> = {
+  [STATUS.INSPECTED]: 'Огляд уже проведено, тому заявку скасувати не можна',
+  [STATUS.CANCELLED]: 'Заявку вже скасовано',
+}
+
+/** Скасування з причиною (AC-7.1 – AC-7.3); той самий скасувальник, що й у клієнта (T-06). */
+export function cancelByDispatcher(rawId: string, body: unknown) {
+  const id = parseId(rawId)
+  const existing = findDispatcherRequestById(id)
+  if (!existing) throw AppError.notFound('Заявку не знайдено')
+
+  const blocked = NOT_CANCELLABLE[existing.status]
+  if (blocked) throw AppError.conflict('WRONG_STATUS', blocked)
+
+  const reason = parseCancelReason(body)
+  if (!cancelActiveRequest(id, CANCELLED_BY.DISPATCHER, reason, now().toISOString())) {
+    // Статус змінився між читанням і скасуванням (наприклад, інспектор щойно вніс результат)
+    const current = findDispatcherRequestById(id)!
+    throw AppError.conflict('WRONG_STATUS', NOT_CANCELLABLE[current.status] ?? 'Заявку вже не можна скасувати')
+  }
+  return getRequestById(String(id))
+}
+
+const NO_RESULT_YET = 'Результату ще немає: виправити можна лише проведений огляд'
+
+/**
+ * Виправлення результату (AC-11.2, AC-11.3). Правила ті самі, що в інспектора (T-12), тому й
+ * перевірка та сама; фото не передаємо і не змінюємо (Р-9).
+ */
+export function correctResult(rawId: string, body: unknown) {
+  const id = parseId(rawId)
+  const existing = findDispatcherRequestById(id)
+  if (!existing) throw AppError.notFound('Заявку не знайдено')
+  if (existing.status !== STATUS.INSPECTED) throw AppError.conflict('WRONG_STATUS', NO_RESULT_YET)
+
+  const { needsRepair, comment } = validateInspectionResult(body, undefined)
+  if (!correctInspectionResult(id, needsRepair, comment, now().toISOString())) {
+    throw AppError.conflict('WRONG_STATUS', NO_RESULT_YET)
+  }
+  return getRequestById(String(id))
+}
+
+/** Позначка «термінова» (AC-7.4, AC-7.5); порядок у списках змінюється сам, бо сортування за нею. */
+export function setUrgency(rawId: string, body: unknown) {
+  const id = parseId(rawId)
+  const urgent = parseUrgent(body)
+  if (!setRequestUrgent(id, urgent)) throw AppError.notFound('Заявку не знайдено')
   return getRequestById(String(id))
 }

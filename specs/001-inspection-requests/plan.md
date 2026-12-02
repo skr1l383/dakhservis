@@ -102,6 +102,9 @@ stateDiagram-v2
 | 404 `NOT_FOUND` | заявки немає, вона чужа або номер і телефон не збігаються |
 | 409 `WRONG_STATUS` | дія не дозволена в поточному статусі |
 | 409 `INSPECTOR_DAY_FULL` | в інспектора вже 4 огляди на цю дату |
+| 413 `PAYLOAD_TOO_LARGE` | тіло запиту завелике (JSON понад 100 КБ) |
+| 415 `UNSUPPORTED_MEDIA_TYPE` | непідтримуване кодування тіла запиту |
+| 429 `TOO_MANY_ATTEMPTS` | забагато невдалих спроб входу (AC-12.7), заголовок `Retry-After` у секундах |
 
 ### Клієнт (без входу)
 
@@ -130,6 +133,50 @@ stateDiagram-v2
 | `consent` | так | `true`, `on` або `1`, інакше заявку не створено | AC-1.3 |
 | `photos` | ні | до 5 файлів, кожен до 10 МБ, JPEG або PNG за першими байтами файлу | AC-1.8, AC-1.9, AC-1.11 |
 
+#### Статус для клієнта
+
+POST /api/requests/status, тіло `{ "number": "17", "phone": "067 123 45 67" }`.
+
+- `number` можна ввести як `17`, `№17` чи `№ 17`. Порожній або не число дає 400 з полем `number`.
+- `phone` порівнюється за цифрами (той самий запис `+380XXXXXXXXX`, що й під час створення, AC-2.6). Порожній або не український номер дає 400 з полем `phone`.
+- Немає заявки з таким номером, або телефон інший: 404 з однаковим повідомленням «Заявку не знайдено». Так за відповіддю не вгадати, чи існує заявка з цим номером (AC-2.2, AC-2.3).
+
+Відповідь 200:
+
+```json
+{ "data": {
+  "number": 17,
+  "status": "assigned",
+  "statusText": "Призначено огляд на 05.12.2026",
+  "createdAt": "2026-12-01T08:00:00.000Z",
+  "address": "Київ, вул. Садова, 1",
+  "roofType": "slate",
+  "roofTypeOther": null,
+  "desiredDate": "2026-12-03",
+  "inspectionDate": "2026-12-05",
+  "result": null,
+  "cancelReason": null,
+  "canCancel": true
+} }
+```
+
+- `statusText` будується на сервері за таблицею «Що бачить клієнт», щоб текст був один і той самий скрізь.
+- `result` є лише в `inspected`: `{ "needsRepair": true, "comment": "..." }`, без фото інспектора (AC-2.4) і без позначки про виправлення (Р-7).
+- `cancelReason` є лише тоді, коли скасував диспетчер (AC-2.5).
+- `canCancel` дорівнює true у `new` і `assigned`; ним користується кнопка скасування з T-06.
+- Імені інспектора, коментаря «огляд не відбувся» і внутрішніх полів клієнт не отримує.
+
+#### Скасування клієнтом
+
+POST /api/requests/cancel, тіло `{ "number", "phone" }` з тими самими правилами, що й для статусу.
+
+- Скасувати можна лише в статусах `new` і `assigned` (AC-3.1). Відповідь 200 має той самий вигляд, що й статус, уже зі `status: "cancelled"`.
+- Причину клієнт не вказує (Р-5): навіть якщо поле `reason` прийде, воно не зберігається.
+- `inspected` або вже `cancelled` дає 409 `WRONG_STATUS` з поясненням, чому скасувати не можна (AC-3.2).
+- Немає заявки або телефон інший: 404 «Заявку не знайдено», як і для статусу.
+- У скасованої заявки прибираються `inspector_id` і `inspection_date`, як і вимагає модель даних: інспектор більше не бачить цей огляд, а місце в ліміті 4 на день звільняється. Те саме робить скасування диспетчером (T-10).
+- Зміна статусу йде одним `UPDATE ... WHERE status IN ('new', 'assigned')`. Якщо диспетчер чи інспектор змінив заявку в ту саму мить, клієнт отримає 409, а не скасує вже проведений огляд.
+
 #### Збереження фото
 
 Спільне для заявки (T-03) і результату огляду (T-12): `src/services/photoStorage.ts`.
@@ -144,7 +191,7 @@ stateDiagram-v2
 
 | Метод і шлях | Що робить | AC |
 |---|---|---|
-| POST /api/auth/login | `{ login, password }` → cookie сесії, роль і адреса своєї сторінки | AC-12.1, AC-12.2 |
+| POST /api/auth/login | `{ login, password }` → cookie сесії, роль і адреса своєї сторінки; після 10 невдалих спроб поспіль для пари «адреса пристрою + логін» - 429 на 15 хвилин, навіть з правильним паролем; вдалий вхід скидає лічильник | AC-12.1, AC-12.2, AC-12.7 |
 | POST /api/auth/logout | завершити сесію | AC-12.6 |
 | GET /api/auth/me | хто увійшов | AC-12.3 |
 
@@ -152,14 +199,14 @@ stateDiagram-v2
 
 | Метод і шлях | Що робить | AC |
 |---|---|---|
-| GET /api/dispatcher/requests?status=&inspectorId= | список, термінові першими, далі від найстаріших | AC-5.1 – AC-5.3, AC-5.5, AC-5.6, AC-3.3 |
+| GET /api/dispatcher/requests?status=&inspectorId= | список, термінові першими, далі від найстаріших. Фільтри необов'язкові і діють разом: `status` - одне зі значень `status` (інше → 400 з полем `status`), `inspectorId` - id інспектора (не інспектор чи не число → 400 з полем `inspectorId`). Порожній параметр означає «усі». Порядок той самий | AC-5.1 – AC-5.3, AC-5.5, AC-5.6, AC-3.3 |
 | GET /api/dispatcher/requests/:id | заявка з усіма полями і фото | AC-5.4 |
-| POST /api/dispatcher/requests | заявка за дзвінком, ті самі поля + згода | AC-4.1 – AC-4.4 |
+| POST /api/dispatcher/requests | заявка за дзвінком: ті самі поля й правила, що в клієнта; `created_by_user_id` = диспетчер; без галочки згоди - 400 з полем `consent` «спершу запитайте згоду клієнта» (Р-6) | AC-4.1 – AC-4.4 |
 | GET /api/dispatcher/inspectors | список інспекторів для призначення | AC-6.1 |
 | PUT /api/dispatcher/requests/:id/assignment | `{ inspectorId, date }` | AC-6.1 – AC-6.7, AC-10.3 |
-| POST /api/dispatcher/requests/:id/cancel | `{ reason }` | AC-7.1 – AC-7.3 |
-| PUT /api/dispatcher/requests/:id/urgent | `{ urgent }` | AC-7.4, AC-7.5 |
-| PUT /api/dispatcher/requests/:id/result | `{ needsRepair, comment }` | AC-11.2, AC-11.3 |
+| POST /api/dispatcher/requests/:id/cancel | `{ reason }`: причина обов'язкова, до 500 символів (порожня → 400 з полем `reason`); лише `new` і `assigned`, інакше 409 `WRONG_STATUS`; той самий одним-`UPDATE`-скасувальник, що й у клієнта (T-06), тож інспектор і дата прибираються; відповідь - картка заявки | AC-7.1 – AC-7.3 |
+| PUT /api/dispatcher/requests/:id/urgent | `{ urgent: true \| false }` (інше → 400 з полем `urgent`); у спеці немає обмеження за статусом, тож дозволено в будь-якому; відповідь - картка заявки | AC-7.4, AC-7.5 |
+| PUT /api/dispatcher/requests/:id/result | `{ needsRepair, comment }` з тими самими правилами, що в інспектора (висновок обов'язковий, коментар обов'язковий при «потрібен ремонт», до 2000 символів); лише в `inspected`, інакше 409 `WRONG_STATUS`; фото не змінюються (Р-9); ставиться `result_corrected_at`, `result_at` лишається часом огляду; відповідь - картка заявки | AC-11.2, AC-11.3 |
 
 ### Інспектор (роль `inspector`)
 
@@ -185,26 +232,52 @@ stateDiagram-v2
 | /login.html | працівники | відкрита |
 | /staff/dispatcher.html | диспетчер | сервер перевіряє сесію і роль: без входу переадресація на /login.html, інша роль → 403 (AC-12.3, AC-12.4) |
 | /staff/inspector.html | інспектор | так само |
+| /staff/new-request.html | диспетчер: заявка за дзвінком (T-07) | так само |
 
 Сторінки працівників лежать в окремій папці `public/staff/`, і сервер перевіряє доступ до всієї папки. Якби вони лежали поруч з відкритими, на Windows запит `/DISPATCHER.HTML` (інший регістр) міг би віддати файл в обхід перевірки.
 
 Права в API перевіряються на рівні групи маршрутів: усе під `/api/dispatcher/*` проходить `authenticate → requireRole('dispatcher')`, усе під `/api/inspector/*` - `authenticate → requireRole('inspector')`. Тому новий маршрут у групі не може випадково лишитися без перевірки.
 
+## Безпека
+
+Знайдено й закрито під час перевірки коду (T-19):
+
+- **Сторінки працівників.** Сервер визначає, до якого файлу на диску веде адреса (після розкодування `%xx`, `..`, `//`, зворотних рисок і незалежно від регістру), і якщо це будь-що в `public/staff/`, віддає лише через перевірку входу і ролі. Перевіряється шлях до файлу, а не текст адреси, тож жодне кодування адреси не обходить перевірку (AC-12.3).
+- **Зламані запити - 4xx, а не 500.** Форма з фото без межі чи обірвана дає 400; завеликий JSON - 413; невідоме кодування - 415. Помилки клієнта не пишуться в журнал сервера як збої.
+- **Ліміти форми з фото:** до 30 текстових полів, кожне до 16 КБ, до 40 частин. Більше - 400 з полем `body`.
+- **Заголовки на кожну відповідь:** `Content-Security-Policy` (скрипти, стилі, шрифти лише з нашого сервера; картинки ще `data:` і `blob:` для мініатюр; сторінку не можна вбудувати в чужий сайт), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`. Відповіді API - `Cache-Control: no-store`, бо в них персональні дані. Через CSP на сторінках немає вбудованих скриптів.
+- **Повторений параметр фільтра** (`?status=a&status=b`) - 400, а не мовчки «усі».
+- **Спроби входу** (Р-10, AC-12.7): лічильник у памʼяті сервера для пари «адреса пристрою + логін»; після перезапуску сервера починається спочатку - для одного сервера цього досить.
+
+Для справжнього запуску ще потрібно: задати `SEED_PASSWORD` (демо-пароль `dakh2026` однаковий у всіх) і `COOKIE_SECURE=1` за https.
+
+## Демо
+
+- `npm run seed:demo` - окрема база `data/demo/` з акаунтами працівників і ~12 заявками в усіх станах; дати рахуються від сьогодні. Кожен запуск стирає попередні демо-заявки і фото, тож демо завжди починається з того самого стану.
+- `npm run demo` - сервер на демо-базі. Без прапорця `--demo` команда демо-даних нічого не стирає і завершується з поясненням, тож справжню базу випадково не зачепити.
+- Сценарій показу і чек-лист для смартфона - `demo.md`.
+
 ## Покриття AC тестами
 
-| AC | Тест |
-|---|---|
-| AC-1.1 – AC-1.12 | tests/client-request.test.ts, tests/dates.test.ts, tests/phone.test.ts |
-| AC-2.1 – AC-2.6 | tests/client-status.test.ts |
-| AC-3.1 – AC-3.3 | tests/client-cancel.test.ts |
-| AC-4.1 – AC-4.4 | tests/dispatcher-request.test.ts |
-| AC-5.1 – AC-5.6 | tests/dispatcher-list.test.ts |
-| AC-6.1 – AC-6.7 | tests/assignment.test.ts |
-| AC-7.1 – AC-7.5 | tests/dispatcher-cancel-urgent.test.ts |
-| AC-8.1 – AC-8.4 | tests/inspector-list.test.ts |
-| AC-9.1 – AC-9.5 | tests/inspection-result.test.ts |
-| AC-10.1 – AC-10.4 | tests/inspection-missed.test.ts |
-| AC-11.1 – AC-11.3 | tests/result-correction.test.ts |
-| AC-12.1 – AC-12.6 | tests/auth.test.ts |
+Звірено в T-17: кожен із 65 AC спеки згадується в назві щонайменше одного тесту. Перевірити можна, пошукавши номер AC у `tests/`.
 
-Тести перевіряють поведінку через API. Те, що лише в інтерфейсі (повідомлення біля поля, зручність на смартфоні), перевіряємо вручну за чек-листом у T-17.
+| AC | Задача | Тест |
+|---|---|---|
+| AC-1.1 – AC-1.12 | T-03, T-04 | tests/client-request.test.ts, tests/dates.test.ts, tests/phone.test.ts, tests/photo-storage.test.ts, tests/client-form-page.test.ts |
+| AC-2.1 – AC-2.6 | T-05 | tests/client-status.test.ts, tests/client-status-page.test.ts |
+| AC-3.1 – AC-3.3 | T-06 | tests/client-cancel.test.ts |
+| AC-4.1 – AC-4.4 | T-07 | tests/dispatcher-request.test.ts |
+| AC-5.1 – AC-5.4 | T-08 | tests/dispatcher-list.test.ts |
+| AC-5.5, AC-5.6 | T-15 | tests/dispatcher-filters.test.ts, tests/select.test.ts |
+| AC-6.1 – AC-6.7 | T-09 | tests/assignment.test.ts |
+| AC-7.1 – AC-7.5 | T-10 | tests/dispatcher-cancel-urgent.test.ts |
+| AC-8.1 – AC-8.3 | T-11 | tests/inspector-list.test.ts |
+| AC-8.4 | T-16 | tests/inspector-list.test.ts |
+| AC-9.1 – AC-9.5 | T-12 | tests/inspection-result.test.ts, tests/photo-storage.test.ts |
+| AC-10.1 – AC-10.4 | T-13 | tests/inspection-missed.test.ts; AC-10.4 з боку клієнта - tests/client-status.test.ts |
+| AC-11.1 | T-12 | tests/inspection-result.test.ts, tests/result-correction.test.ts |
+| AC-11.2, AC-11.3 | T-14 | tests/result-correction.test.ts; AC-11.2 з боку клієнта - tests/client-status.test.ts |
+| AC-12.1 – AC-12.6 | T-01, T-02 | tests/setup.test.ts, tests/auth.test.ts; доступ до кожного нового маршруту - у тестах його задачі |
+| Демо-дані | T-17 | tests/demo-seed.test.ts |
+
+Тести перевіряють поведінку через API. Те, що лише в інтерфейсі (вигляд, повідомлення біля поля, зручність на смартфоні), перевіряємо вручну за [demo.md](demo.md).

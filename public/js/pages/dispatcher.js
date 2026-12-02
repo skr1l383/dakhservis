@@ -1,5 +1,7 @@
 import { api, clearFieldErrors, showFieldErrors } from '../api.js'
+import { enhanceSelect } from '../select.js'
 import { initStaffPage } from '../staff.js'
+import { emptyState, skeletonCards } from '../ui.js'
 
 const STATUS_LABEL = {
   new: 'Нова',
@@ -58,7 +60,7 @@ function formatRoof(item) {
 function makeBadges(item) {
   const wrap = el('div', 'badges')
   if (item.isUrgent) wrap.append(el('span', 'badge badge-urgent', 'Термінова'))
-  wrap.append(el('span', 'badge', STATUS_LABEL[item.status] ?? item.status))
+  wrap.append(el('span', `badge badge-${item.status}`, STATUS_LABEL[item.status] ?? item.status))
   if (item.missedAt) wrap.append(el('span', 'badge badge-missed', 'Огляд не відбувся'))
   return wrap
 }
@@ -102,7 +104,9 @@ function renderPhotosSection(title, photos) {
 }
 
 function renderRequestCard(item, onOpen) {
-  const card = el('article', `card request-item${item.isUrgent ? ' urgent' : ''}`)
+  // Закриті заявки приглушені: термінова, але вже проведена чи скасована, не тягне на себе увагу
+  const closed = item.status === 'inspected' || item.status === 'cancelled'
+  const card = el('article', `card request-item${item.isUrgent && !closed ? ' urgent' : ''}${closed ? ' closed' : ''}`)
   card.tabIndex = 0
   card.setAttribute('role', 'button')
 
@@ -198,6 +202,7 @@ function renderAssignmentSection(req, inspectors, onUpdated, noticeText) {
   okMsg.hidden = !noticeText
 
   form.append(inspLabel, select, inspErr, dateLabel, dateInput, dateErr, btnWrap, formErr, okMsg)
+  enhanceSelect(select)
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
@@ -228,8 +233,195 @@ function renderAssignmentSection(req, inspectors, onUpdated, noticeText) {
   return card
 }
 
+// T-10: терміновість (AC-7.4, AC-7.5) і скасування з причиною (AC-7.1 – AC-7.3)
+function renderActionsSection(req, onUpdated) {
+  const card = el('section', 'card')
+  card.append(el('h2', '', 'Дії із заявкою'))
+
+  const urgentRow = el('div', 'action-row')
+  urgentRow.append(
+    el(
+      'p',
+      'muted',
+      req.isUrgent
+        ? 'Заявка термінова і стоїть угорі списку.'
+        : 'Якщо в клієнта тече зараз, позначте заявку терміновою: вона підніметься вгору списку.',
+    ),
+  )
+  const urgentBtn = el('button', 'secondary', req.isUrgent ? 'Зняти позначку «Термінова»' : 'Позначити терміновою')
+  urgentBtn.type = 'button'
+  const urgentErr = el('p', 'form-error')
+  urgentErr.hidden = true
+  urgentBtn.addEventListener('click', async () => {
+    urgentBtn.disabled = true
+    urgentErr.hidden = true
+    try {
+      const updated = await api('PUT', `/api/dispatcher/requests/${req.id}/urgent`, { urgent: !req.isUrgent })
+      onUpdated(updated, updated.isUrgent ? 'Заявку позначено терміновою' : 'Позначку «Термінова» знято')
+    } catch (err) {
+      urgentErr.textContent = err.message
+      urgentErr.hidden = false
+    } finally {
+      urgentBtn.disabled = false
+    }
+  })
+  urgentRow.append(urgentBtn, urgentErr)
+  card.append(urgentRow)
+
+  // Скасувати можна лише до огляду; сервер перевіряє це сам, тут лише не показуємо зайвого
+  if (req.status === 'new' || req.status === 'assigned') {
+    const form = document.createElement('form')
+    form.noValidate = true
+    form.className = 'cancel-form'
+
+    const label = el('label', '', 'Причина скасування')
+    label.htmlFor = 'cancel-reason'
+    const reason = document.createElement('textarea')
+    reason.id = 'cancel-reason'
+    reason.name = 'reason'
+    reason.maxLength = 500
+    reason.rows = 2
+    reason.placeholder = 'Наприклад: дубль заявки № 12, адреса поза межами області'
+    const hint = el('p', 'hint', 'Клієнт побачить цю причину у статусі своєї заявки.')
+    const reasonErr = el('p', 'field-error')
+    reasonErr.dataset.errorFor = 'reason'
+    reasonErr.hidden = true
+
+    const cancelBtn = el('button', 'danger', 'Скасувати заявку')
+    cancelBtn.type = 'submit'
+    const btnWrap = el('p')
+    btnWrap.append(cancelBtn)
+    const formErr = el('p', 'form-error')
+    formErr.hidden = true
+
+    form.append(label, reason, hint, reasonErr, btnWrap, formErr)
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      clearFieldErrors(form)
+      formErr.hidden = true
+      cancelBtn.disabled = true
+      try {
+        const updated = await api('POST', `/api/dispatcher/requests/${req.id}/cancel`, { reason: reason.value })
+        onUpdated(updated, 'Заявку скасовано. Клієнт побачить причину у статусі заявки.')
+      } catch (err) {
+        const msg = showFieldErrors(form, err)
+        if (msg) {
+          formErr.textContent = msg
+          formErr.hidden = false
+        }
+      } finally {
+        cancelBtn.disabled = false
+      }
+    })
+    card.append(form)
+  }
+
+  return card
+}
+
+// T-14: виправлення результату (AC-11.2, AC-11.3). Форма прихована за кнопкою, щоб результат
+// інспектора не змінили випадково.
+function renderCorrection(req, onUpdated) {
+  const wrap = el('div', 'correction')
+
+  const openBtn = el('button', 'secondary', 'Виправити результат')
+  openBtn.type = 'button'
+
+  const form = document.createElement('form')
+  form.noValidate = true
+  form.className = 'correction-form'
+  form.hidden = true
+
+  const fieldset = el('fieldset', 'roof-types')
+  fieldset.append(el('legend', '', 'Висновок'))
+  const tiles = el('div', 'tiles tiles-2')
+  for (const [value, title, sub] of [
+    ['true', 'Потрібен ремонт', 'Коментар обовʼязковий'],
+    ['false', 'Ремонт не потрібен', 'Коментар за бажанням'],
+  ]) {
+    const tile = el('label', 'tile')
+    const radio = document.createElement('input')
+    radio.type = 'radio'
+    radio.name = 'needsRepair'
+    radio.value = value
+    // defaultChecked і defaultValue - щоб «Скасувати» (form.reset) повертало збережений результат
+    radio.defaultChecked = String(Boolean(req.needsRepair)) === value
+    tile.append(radio, el('span', 'tile-title', title), el('span', 'tile-sub', sub))
+    tiles.append(tile)
+  }
+  const repairErr = el('p', 'field-error')
+  repairErr.dataset.errorFor = 'needsRepair'
+  repairErr.hidden = true
+  fieldset.append(tiles, repairErr)
+
+  const commentLabel = el('label', '', 'Коментар')
+  commentLabel.htmlFor = 'correction-comment'
+  const comment = document.createElement('textarea')
+  comment.id = 'correction-comment'
+  comment.name = 'comment'
+  comment.maxLength = 2000
+  comment.defaultValue = req.resultComment ?? ''
+  const commentErr = el('p', 'field-error')
+  commentErr.dataset.errorFor = 'comment'
+  commentErr.hidden = true
+  const hint = el('p', 'hint', 'Клієнт побачить виправлений висновок і коментар. Фото інспектора не змінюються.')
+
+  const saveBtn = el('button', '', 'Зберегти виправлення')
+  saveBtn.type = 'submit'
+  const closeBtn = el('button', 'secondary', 'Скасувати')
+  closeBtn.type = 'button'
+  const actions = el('p', 'confirm-actions')
+  actions.append(saveBtn, closeBtn)
+  const formErr = el('p', 'form-error')
+  formErr.hidden = true
+
+  form.append(fieldset, commentLabel, comment, commentErr, hint, actions, formErr)
+
+  openBtn.addEventListener('click', () => {
+    openBtn.hidden = true
+    form.hidden = false
+    comment.focus()
+  })
+  closeBtn.addEventListener('click', () => {
+    form.reset()
+    clearFieldErrors(form)
+    form.hidden = true
+    openBtn.hidden = false
+    openBtn.focus()
+  })
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    clearFieldErrors(form)
+    formErr.hidden = true
+    saveBtn.disabled = true
+    const checked = form.querySelector('input[name="needsRepair"]:checked')
+    try {
+      const updated = await api('PUT', `/api/dispatcher/requests/${req.id}/result`, {
+        needsRepair: checked ? checked.value === 'true' : null,
+        comment: comment.value,
+      })
+      onUpdated(updated, 'Результат виправлено. Клієнт бачить новий висновок.')
+    } catch (err) {
+      const msg = showFieldErrors(form, err)
+      if (msg) {
+        formErr.textContent = msg
+        formErr.hidden = false
+      }
+    } finally {
+      saveBtn.disabled = false
+    }
+  })
+
+  wrap.append(openBtn, form)
+  return wrap
+}
+
 function renderDetail(req, inspectors, onUpdated, noticeText = '') {
   const frag = document.createDocumentFragment()
+
+  // Повідомлення про успішну дію - вгорі картки: після скасування блоку призначення вже немає
+  if (noticeText) frag.append(el('p', 'notice-ok', noticeText))
 
   const headerCard = el('section', `card${req.isUrgent ? ' urgent' : ''}`)
   const head = el('div', 'row-head')
@@ -266,8 +458,10 @@ function renderDetail(req, inspectors, onUpdated, noticeText = '') {
   frag.append(headerCard)
 
   if (req.status === 'new' || req.status === 'assigned') {
-    frag.append(renderAssignmentSection(req, inspectors, onUpdated, noticeText))
+    frag.append(renderAssignmentSection(req, inspectors, onUpdated, ''))
   }
+
+  frag.append(renderActionsSection(req, onUpdated))
 
   frag.append(renderPhotosSection('Фото від клієнта', req.requestPhotos))
 
@@ -280,6 +474,7 @@ function renderDetail(req, inspectors, onUpdated, noticeText = '') {
     if (req.resultAt) addDetailRow(resGrid, 'Дата внесення', formatDateTime(req.resultAt))
     if (req.resultCorrectedAt) addDetailRow(resGrid, 'Виправлено диспетчером', formatDateTime(req.resultCorrectedAt))
     resCard.append(resGrid)
+    resCard.append(renderCorrection(req, onUpdated))
     frag.append(resCard)
     frag.append(renderPhotosSection('Фото інспектора', req.resultPhotos))
   }
@@ -307,12 +502,15 @@ async function start() {
 
   function showDetailData(req, noticeText = '') {
     detailContainer.replaceChildren(renderDetail(req, inspectors, showDetailData, noticeText))
+    // Повідомлення про дію - угорі картки, тож показуємо її з початку
+    if (noticeText) window.scrollTo(0, 0)
   }
 
   async function openDetail(id) {
     listView.hidden = true
     detailView.hidden = false
-    detailContainer.replaceChildren(el('p', 'muted', 'Завантаження…'))
+    detailContainer.replaceChildren(...skeletonCards(2))
+    window.scrollTo(0, 0)
     try {
       const req = await api('GET', `/api/dispatcher/requests/${id}`)
       showDetailData(req)
@@ -321,21 +519,53 @@ async function start() {
     }
   }
 
+  // T-15: фільтри за статусом (AC-5.5) і за інспектором (AC-5.6). Фільтрує сервер,
+  // сторінка лише передає вибране; порожнє значення - «усі».
+  const statusFilter = document.getElementById('filter-status')
+  const inspectorFilter = document.getElementById('filter-inspector')
+  for (const insp of inspectors) {
+    const opt = document.createElement('option')
+    opt.value = String(insp.id)
+    opt.textContent = insp.name
+    inspectorFilter.append(opt)
+  }
+  enhanceSelect(statusFilter)
+  enhanceSelect(inspectorFilter)
+
+  function listQuery() {
+    const params = new URLSearchParams()
+    if (statusFilter.value) params.set('status', statusFilter.value)
+    if (inspectorFilter.value) params.set('inspectorId', inspectorFilter.value)
+    const query = params.toString()
+    return query ? `?${query}` : ''
+  }
+
   async function loadList() {
     detailView.hidden = true
     listView.hidden = false
-    listStatus.textContent = 'Завантаження…'
+    listStatus.textContent = ''
     listStatus.className = 'muted'
+    listContainer.replaceChildren(...skeletonCards(3))
     try {
-      const items = await api('GET', '/api/dispatcher/requests')
+      const query = listQuery()
+      const items = await api('GET', `/api/dispatcher/requests${query}`)
       listContainer.replaceChildren(...items.map((item) => renderRequestCard(item, openDetail)))
-      listStatus.textContent = items.length ? '' : 'Заявок поки немає'
+      if (!items.length) {
+        listContainer.replaceChildren(
+          query
+            ? emptyState('Немає заявок за цими фільтрами', 'Спробуйте інший статус чи інспектора.')
+            : emptyState('Заявок поки немає', 'Нові заявки з сайту і за дзвінком зʼявляться тут.'),
+        )
+      }
     } catch (err) {
+      listContainer.replaceChildren()
       listStatus.textContent = err.message
       listStatus.className = 'form-error'
     }
   }
 
+  statusFilter.addEventListener('change', loadList)
+  inspectorFilter.addEventListener('change', loadList)
   backButton.addEventListener('click', loadList)
   await loadList()
 }

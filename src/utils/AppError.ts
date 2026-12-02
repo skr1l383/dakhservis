@@ -8,12 +8,15 @@ export class AppError extends Error {
   readonly status: number
   readonly code: string
   readonly details: FieldIssue[] | undefined
+  /** Для 429: через скільки секунд можна спробувати знову (заголовок Retry-After). */
+  readonly retryAfterSeconds: number | undefined
 
-  constructor(status: number, code: string, message: string, details?: FieldIssue[]) {
+  constructor(status: number, code: string, message: string, details?: FieldIssue[], retryAfterSeconds?: number) {
     super(message)
     this.status = status
     this.code = code
     this.details = details
+    this.retryAfterSeconds = retryAfterSeconds
   }
 
   static validation(details: FieldIssue[]) {
@@ -30,5 +33,8 @@ export class AppError extends Error {
   }
   static conflict(code: string, message: string) {
     return new AppError(409, code, message)
+  }
+  static tooManyAttempts(message: string, retryAfterSeconds: number) {
+    return new AppError(429, 'TOO_MANY_ATTEMPTS', message, undefined, retryAfterSeconds)
   }
 }

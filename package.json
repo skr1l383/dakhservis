@@ -11,6 +11,8 @@
     "start": "node --disable-warning=ExperimentalWarning src/server.ts",
     "dev": "node --watch --disable-warning=ExperimentalWarning src/server.ts",
     "seed": "node --disable-warning=ExperimentalWarning src/db/seed.ts",
+    "demo": "node --disable-warning=ExperimentalWarning src/server.ts --demo",
+    "seed:demo": "node --disable-warning=ExperimentalWarning src/db/seedDemo.ts --demo",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

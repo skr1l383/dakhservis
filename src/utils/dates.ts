@@ -33,6 +33,12 @@ export function isValidInspectionDate(ymd: string): boolean {
   return isValidYmd(ymd) && ymd >= todayKyiv() && isWorkday(ymd)
 }
 
+/** 2026-12-05 → 05.12.2026, як дату звикли бачити в Україні. */
+export function formatUaDate(ymd: string): string {
+  const [year, month, day] = ymd.split('-')
+  return `${day}.${month}.${year}`
+}
+
 /** Дата через days днів; Date.UTC сам переносить через кінець місяця і року. */
 export function addDays(ymd: string, days: number): string {
   const [year, month, day] = ymd.split('-').map(Number) as [number, number, number]
