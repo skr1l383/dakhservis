@@ -143,3 +143,41 @@ export function markInspectionMissed(id: number, comment: string, missedAt: stri
     )
     .run(STATUS.NEW, comment, missedAt, id)
 }
+
+export interface NewRequestRow {
+  client_name: string
+  phone: string
+  address: string
+  roof_type: RoofType
+  roof_type_other: string | null
+  description: string
+  desired_date: string
+  is_urgent: boolean
+  created_by_user_id: number | null
+  created_at: string
+}
+
+/** Нова заявка завжди «Нова» і зі згодою (без згоди її не створити, AC-1.3). Повертає номер. */
+export function insertNewRequest(row: NewRequestRow): number {
+  const result = getDb()
+    .prepare(
+      `INSERT INTO requests
+         (client_name, phone, address, roof_type, roof_type_other, description, desired_date,
+          is_urgent, consent, created_by_user_id, created_at, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+    )
+    .run(
+      row.client_name,
+      row.phone,
+      row.address,
+      row.roof_type,
+      row.roof_type_other,
+      row.description,
+      row.desired_date,
+      row.is_urgent ? 1 : 0,
+      row.created_by_user_id,
+      row.created_at,
+      STATUS.NEW,
+    )
+  return Number(result.lastInsertRowid)
+}

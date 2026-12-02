@@ -23,6 +23,24 @@ export function getDb(): DatabaseSync {
   return db
 }
 
+/**
+ * Виконує fn як одну транзакцію: або зберігається все, або нічого.
+ * fn має бути синхронною: node:sqlite синхронний, і між BEGIN і COMMIT не повинно бути await,
+ * інакше в транзакцію потрапили б запити інших користувачів.
+ */
+export function transaction<T>(fn: () => T): T {
+  const database = getDb()
+  database.exec('BEGIN')
+  try {
+    const result = fn()
+    database.exec('COMMIT')
+    return result
+  } catch (error) {
+    database.exec('ROLLBACK')
+    throw error
+  }
+}
+
 export function closeDb(): void {
   db?.close()
   db = null
