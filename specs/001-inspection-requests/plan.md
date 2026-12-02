@@ -198,7 +198,7 @@ POST /api/requests/cancel, тіло `{ "number", "phone" }` з тими сами
 |---|---|---|
 | GET /api/dispatcher/requests?status=&inspectorId= | список, термінові першими, далі від найстаріших | AC-5.1 – AC-5.3, AC-5.5, AC-5.6, AC-3.3 |
 | GET /api/dispatcher/requests/:id | заявка з усіма полями і фото | AC-5.4 |
-| POST /api/dispatcher/requests | заявка за дзвінком, ті самі поля + згода | AC-4.1 – AC-4.4 |
+| POST /api/dispatcher/requests | заявка за дзвінком: ті самі поля й правила, що в клієнта; `created_by_user_id` = диспетчер; без галочки згоди - 400 з полем `consent` «спершу запитайте згоду клієнта» (Р-6) | AC-4.1 – AC-4.4 |
 | GET /api/dispatcher/inspectors | список інспекторів для призначення | AC-6.1 |
 | PUT /api/dispatcher/requests/:id/assignment | `{ inspectorId, date }` | AC-6.1 – AC-6.7, AC-10.3 |
 | POST /api/dispatcher/requests/:id/cancel | `{ reason }` | AC-7.1 – AC-7.3 |
@@ -229,6 +229,7 @@ POST /api/requests/cancel, тіло `{ "number", "phone" }` з тими сами
 | /login.html | працівники | відкрита |
 | /staff/dispatcher.html | диспетчер | сервер перевіряє сесію і роль: без входу переадресація на /login.html, інша роль → 403 (AC-12.3, AC-12.4) |
 | /staff/inspector.html | інспектор | так само |
+| /staff/new-request.html | диспетчер: заявка за дзвінком (T-07) | так само |
 
 Сторінки працівників лежать в окремій папці `public/staff/`, і сервер перевіряє доступ до всієї папки. Якби вони лежали поруч з відкритими, на Windows запит `/DISPATCHER.HTML` (інший регістр) міг би віддати файл в обхід перевірки.
 
