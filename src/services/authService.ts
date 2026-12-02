@@ -8,6 +8,7 @@ import type { SessionUser } from '../types/session.ts'
 import { AppError } from '../utils/AppError.ts'
 import { now } from '../utils/clock.ts'
 import { hashPassword, verifyPassword } from '../utils/password.ts'
+import { assertLoginAllowed, recordFailedLogin, recordSuccessfulLogin, throttleKey } from './loginThrottle.ts'
 
 export const SESSION_COOKIE = 'ds_session'
 export const SESSION_HOURS = 12
@@ -23,10 +24,18 @@ const sha256 = (value: string) => crypto.createHash('sha256').update(value).dige
 // скільки «неправильний пароль», і за часом не вгадати, які логіни існують
 const dummyHash = hashPassword('dummy-password-for-timing')
 
-export async function login(loginName: string, password: string) {
+/** clientAddress - адреса пристрою, з якого входять: для лічильника невдалих спроб (Р-10, AC-12.7). */
+export async function login(loginName: string, password: string, clientAddress: string) {
+  const key = throttleKey(clientAddress, loginName)
+  assertLoginAllowed(key)
+
   const user = findUserByLogin(loginName)
   const ok = await verifyPassword(password, user?.password_hash ?? (await dummyHash))
-  if (!user || !ok) throw AppError.unauthorized('Неправильний логін або пароль')
+  if (!user || !ok) {
+    recordFailedLogin(key)
+    throw AppError.unauthorized('Неправильний логін або пароль')
+  }
+  recordSuccessfulLogin(key)
 
   const current = now()
   deleteExpiredSessions(current.toISOString())
