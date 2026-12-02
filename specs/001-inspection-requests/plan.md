@@ -243,19 +243,25 @@ POST /api/requests/cancel, тіло `{ "number", "phone" }` з тими сами
 
 ## Покриття AC тестами
 
-| AC | Тест |
-|---|---|
-| AC-1.1 – AC-1.12 | tests/client-request.test.ts, tests/dates.test.ts, tests/phone.test.ts |
-| AC-2.1 – AC-2.6 | tests/client-status.test.ts |
-| AC-3.1 – AC-3.3 | tests/client-cancel.test.ts |
-| AC-4.1 – AC-4.4 | tests/dispatcher-request.test.ts |
-| AC-5.1 – AC-5.6 | tests/dispatcher-list.test.ts |
-| AC-6.1 – AC-6.7 | tests/assignment.test.ts |
-| AC-7.1 – AC-7.5 | tests/dispatcher-cancel-urgent.test.ts |
-| AC-8.1 – AC-8.4 | tests/inspector-list.test.ts |
-| AC-9.1 – AC-9.5 | tests/inspection-result.test.ts |
-| AC-10.1 – AC-10.4 | tests/inspection-missed.test.ts |
-| AC-11.1 – AC-11.3 | tests/result-correction.test.ts |
-| AC-12.1 – AC-12.6 | tests/auth.test.ts |
+Звірено в T-17: кожен із 65 AC спеки згадується в назві щонайменше одного тесту. Перевірити можна, пошукавши номер AC у `tests/`.
 
-Тести перевіряють поведінку через API. Те, що лише в інтерфейсі (повідомлення біля поля, зручність на смартфоні), перевіряємо вручну за чек-листом у T-17.
+| AC | Задача | Тест |
+|---|---|---|
+| AC-1.1 – AC-1.12 | T-03, T-04 | tests/client-request.test.ts, tests/dates.test.ts, tests/phone.test.ts, tests/photo-storage.test.ts, tests/client-form-page.test.ts |
+| AC-2.1 – AC-2.6 | T-05 | tests/client-status.test.ts, tests/client-status-page.test.ts |
+| AC-3.1 – AC-3.3 | T-06 | tests/client-cancel.test.ts |
+| AC-4.1 – AC-4.4 | T-07 | tests/dispatcher-request.test.ts |
+| AC-5.1 – AC-5.4 | T-08 | tests/dispatcher-list.test.ts |
+| AC-5.5, AC-5.6 | T-15 | tests/dispatcher-filters.test.ts, tests/select.test.ts |
+| AC-6.1 – AC-6.7 | T-09 | tests/assignment.test.ts |
+| AC-7.1 – AC-7.5 | T-10 | tests/dispatcher-cancel-urgent.test.ts |
+| AC-8.1 – AC-8.3 | T-11 | tests/inspector-list.test.ts |
+| AC-8.4 | T-16 | tests/inspector-list.test.ts |
+| AC-9.1 – AC-9.5 | T-12 | tests/inspection-result.test.ts, tests/photo-storage.test.ts |
+| AC-10.1 – AC-10.4 | T-13 | tests/inspection-missed.test.ts; AC-10.4 з боку клієнта - tests/client-status.test.ts |
+| AC-11.1 | T-12 | tests/inspection-result.test.ts, tests/result-correction.test.ts |
+| AC-11.2, AC-11.3 | T-14 | tests/result-correction.test.ts; AC-11.2 з боку клієнта - tests/client-status.test.ts |
+| AC-12.1 – AC-12.6 | T-01, T-02 | tests/setup.test.ts, tests/auth.test.ts; доступ до кожного нового маршруту - у тестах його задачі |
+| Демо-дані | T-17 | tests/demo-seed.test.ts |
+
+Тести перевіряють поведінку через API. Те, що лише в інтерфейсі (вигляд, повідомлення біля поля, зручність на смартфоні), перевіряємо вручну за [demo.md](demo.md).
