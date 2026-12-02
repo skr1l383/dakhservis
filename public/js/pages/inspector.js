@@ -1,5 +1,7 @@
 import { api, apiForm, clearFieldErrors, showFieldErrors } from '../api.js'
+import { createPhotoPicker } from '../photo-picker.js'
 import { initStaffPage } from '../staff.js'
+import { emptyState, skeletonCards } from '../ui.js'
 
 const STATUS_LABEL = {
   assigned: 'Очікує огляду',
@@ -54,10 +56,18 @@ function makePhoneLink(phone) {
   return link
 }
 
+// Велика кнопка дзвінка: інспектор на обʼєкті часто телефонує клієнту (T-18)
+function makeCallButton(phone) {
+  const link = el('a', 'button call-button', 'Подзвонити')
+  link.href = `tel:${phone}`
+  link.setAttribute('aria-label', `Подзвонити клієнту ${phone}`)
+  return link
+}
+
 function makeBadges(item) {
   const wrap = el('div', 'badges')
   if (item.isUrgent) wrap.append(el('span', 'badge badge-urgent', 'Термінова'))
-  wrap.append(el('span', 'badge', STATUS_LABEL[item.status] ?? item.status))
+  wrap.append(el('span', `badge badge-${item.status}`, STATUS_LABEL[item.status] ?? item.status))
   return wrap
 }
 
@@ -87,7 +97,9 @@ function addDetailRow(grid, label, value) {
 }
 
 function renderInspectionCard(item, onOpen) {
-  const card = el('article', `card request-item${item.isUrgent ? ' urgent' : ''}`)
+  // Проведений огляд приглушений: на день лишаються помітними ті, що ще попереду
+  const done = item.status === 'inspected'
+  const card = el('article', `card request-item${item.isUrgent && !done ? ' urgent' : ''}${done ? ' closed' : ''}`)
   card.tabIndex = 0
   card.setAttribute('role', 'button')
 
@@ -101,19 +113,19 @@ function renderInspectionCard(item, onOpen) {
   clientLine.append(makePhoneLink(item.phone))
   card.append(clientLine)
 
-  card.append(el('p', '', item.address))
+  card.append(el('p', 'card-address', item.address))
   card.append(el('p', 'muted', formatRoof(item)))
-  card.append(el('p', '', item.description))
+  card.append(el('p', 'clamp-2', item.description))
 
   if (item.requestPhotos.length) {
     card.append(makePhotoGrid(item.requestPhotos, `Фото заявки №${item.id}`))
   }
 
-  const openWrap = el('p')
-  const openBtn = el('button', 'secondary', 'Відкрити огляд')
+  const actions = el('div', 'card-actions')
+  const openBtn = el('button', done ? 'secondary' : '', done ? 'Переглянути результат' : 'Відкрити огляд')
   openBtn.type = 'button'
-  openWrap.append(openBtn)
-  card.append(openWrap)
+  actions.append(makeCallButton(item.phone), openBtn)
+  card.append(actions)
 
   card.addEventListener('click', (e) => {
     if (e.target instanceof Element && e.target.closest('a')) return
@@ -135,66 +147,52 @@ function renderResultForm(item, onUpdated) {
   const form = document.createElement('form')
   form.noValidate = true
 
-  const noLabel = el('label', 'check')
-  const noRadio = document.createElement('input')
-  noRadio.type = 'radio'
-  noRadio.name = 'needsRepair'
-  noRadio.value = 'false'
-  noLabel.append(noRadio, document.createTextNode('Ремонт не потрібен'))
-
-  const yesLabel = el('label', 'check')
-  const yesRadio = document.createElement('input')
-  yesRadio.type = 'radio'
-  yesRadio.name = 'needsRepair'
-  yesRadio.value = 'true'
-  yesLabel.append(yesRadio, document.createTextNode('Потрібен ремонт'))
-
+  // Висновок - дві великі картки, зручні для пальця на обʼєкті (T-18)
+  const verdict = el('fieldset', 'roof-types')
+  verdict.append(el('legend', '', 'Висновок'))
+  const tiles = el('div', 'tiles tiles-2')
+  for (const [value, title, sub] of [
+    ['false', 'Ремонт не потрібен', 'Коментар за бажанням'],
+    ['true', 'Потрібен ремонт', 'Коментар обовʼязковий'],
+  ]) {
+    const tile = el('label', 'tile')
+    const radio = document.createElement('input')
+    radio.type = 'radio'
+    radio.name = 'needsRepair'
+    radio.value = value
+    tile.append(radio, el('span', 'tile-title', title), el('span', 'tile-sub', sub))
+    tiles.append(tile)
+  }
   const repairErr = el('p', 'field-error')
   repairErr.dataset.errorFor = 'needsRepair'
   repairErr.hidden = true
+  verdict.append(tiles, repairErr)
 
-  const commentLabel = el('label', '', 'Коментар (обовʼязковий, якщо потрібен ремонт)')
+  const commentLabel = el('label', '', 'Коментар')
   commentLabel.htmlFor = 'result-comment'
   const commentInput = document.createElement('textarea')
   commentInput.id = 'result-comment'
   commentInput.name = 'comment'
+  commentInput.placeholder = 'Що знайшли, що треба зробити'
   const commentErr = el('p', 'field-error')
   commentErr.dataset.errorFor = 'comment'
   commentErr.hidden = true
 
-  const photosLabel = el('label', '', 'Фото огляду (до 10 штук, JPEG або PNG, до 10 МБ)')
-  photosLabel.htmlFor = 'result-photos'
-  const photosInput = document.createElement('input')
-  photosInput.id = 'result-photos'
-  photosInput.type = 'file'
-  photosInput.name = 'photos'
-  photosInput.accept = 'image/jpeg,image/png'
-  photosInput.multiple = true
+  const photosLabel = el('p', 'field-title', 'Фото огляду')
   const photosErr = el('p', 'field-error')
   photosErr.dataset.errorFor = 'photos'
   photosErr.hidden = true
+  const picker = createPhotoPicker({ id: 'result-photos', max: 10, title: 'Додайте фото даху', errorHolder: photosErr })
 
   const submitBtn = el('button', '', 'Зберегти результат')
   submitBtn.type = 'submit'
-  const btnWrap = el('p')
+  const btnWrap = el('p', 'actions')
   btnWrap.append(submitBtn)
 
   const formErr = el('p', 'form-error')
   formErr.hidden = true
 
-  form.append(
-    noLabel,
-    yesLabel,
-    repairErr,
-    commentLabel,
-    commentInput,
-    commentErr,
-    photosLabel,
-    photosInput,
-    photosErr,
-    btnWrap,
-    formErr,
-  )
+  form.append(verdict, commentLabel, commentInput, commentErr, photosLabel, picker.element, photosErr, btnWrap, formErr)
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
@@ -206,14 +204,15 @@ function renderResultForm(item, onUpdated) {
     const selected = form.querySelector('input[name="needsRepair"]:checked')
     if (selected) fd.append('needsRepair', selected.value)
     fd.append('comment', commentInput.value)
-    for (const file of photosInput.files ?? []) {
+    for (const file of picker.files()) {
       fd.append('photos', file)
     }
 
     submitBtn.disabled = true
+    submitBtn.setAttribute('aria-busy', 'true')
     try {
       const updated = await apiForm('POST', `/api/inspector/inspections/${item.id}/result`, fd)
-      onUpdated(updated)
+      onUpdated(updated, 'Результат збережено')
     } catch (err) {
       const msg = showFieldErrors(form, err)
       if (msg) {
@@ -222,6 +221,7 @@ function renderResultForm(item, onUpdated) {
       }
     } finally {
       submitBtn.disabled = false
+      submitBtn.removeAttribute('aria-busy')
     }
   })
 
@@ -230,30 +230,53 @@ function renderResultForm(item, onUpdated) {
 }
 
 function renderMissedForm(item, onMissed) {
-  const card = el('section', 'card')
-  card.append(el('h2', '', 'Огляд не відбувся'))
+  const card = el('section', 'card missed-card')
+
+  // Форма схована за кнопкою, щоб «не відбувся» не натиснули випадково замість результату
+  const openBtn = el('button', 'secondary', 'Огляд не відбувся')
+  openBtn.type = 'button'
+  const openHint = el('p', 'muted', 'Клієнта немає вдома, немає доступу на дах тощо: заявка повернеться диспетчеру.')
 
   const form = document.createElement('form')
   form.noValidate = true
+  form.hidden = true
 
-  const commentLabel = el('label', '', 'Причина (обовʼязково)')
+  const commentLabel = el('label', '', 'Чому огляд не відбувся')
   commentLabel.htmlFor = 'missed-comment'
   const commentInput = document.createElement('textarea')
   commentInput.id = 'missed-comment'
   commentInput.name = 'comment'
+  commentInput.placeholder = 'Наприклад: ворота зачинені, клієнт не відповідає'
   const commentErr = el('p', 'field-error')
   commentErr.dataset.errorFor = 'comment'
   commentErr.hidden = true
 
-  const submitBtn = el('button', 'secondary', 'Огляд не відбувся')
+  const submitBtn = el('button', 'danger', 'Позначити: огляд не відбувся')
   submitBtn.type = 'submit'
-  const btnWrap = el('p')
-  btnWrap.append(submitBtn)
+  const cancelBtn = el('button', 'secondary', 'Скасувати')
+  cancelBtn.type = 'button'
+  const btnWrap = el('p', 'confirm-actions')
+  btnWrap.append(submitBtn, cancelBtn)
 
   const formErr = el('p', 'form-error')
   formErr.hidden = true
 
   form.append(commentLabel, commentInput, commentErr, btnWrap, formErr)
+
+  openBtn.addEventListener('click', () => {
+    openBtn.hidden = true
+    openHint.hidden = true
+    form.hidden = false
+    commentInput.focus()
+  })
+  cancelBtn.addEventListener('click', () => {
+    form.reset()
+    clearFieldErrors(form)
+    form.hidden = true
+    openBtn.hidden = false
+    openHint.hidden = false
+  })
+  card.append(openBtn, openHint)
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
@@ -282,10 +305,11 @@ function renderMissedForm(item, onMissed) {
   return card
 }
 
-function renderDetail(item, onUpdated, onMissed) {
+function renderDetail(item, onUpdated, onMissed, noticeText = '') {
   const frag = document.createDocumentFragment()
+  if (noticeText) frag.append(el('p', 'notice-ok', noticeText))
 
-  const card = el('section', `card${item.isUrgent ? ' urgent' : ''}`)
+  const card = el('section', `card${item.isUrgent && item.status !== 'inspected' ? ' urgent' : ''}`)
   const head = el('div', 'row-head')
   head.append(el('h1', '', `Огляд №${item.id}`))
   head.append(makeBadges(item))
@@ -299,6 +323,9 @@ function renderDetail(item, onUpdated, onMissed) {
   addDetailRow(grid, 'Тип даху', formatRoof(item))
   addDetailRow(grid, 'Опис проблеми', item.description)
   card.append(grid)
+  const actions = el('div', 'card-actions')
+  actions.append(makeCallButton(item.phone))
+  card.append(actions)
   frag.append(card)
 
   const reqPhotosCard = el('section', 'card')
@@ -343,7 +370,7 @@ async function start() {
   const listView = document.getElementById('list-view')
   const detailView = document.getElementById('detail-view')
   const dateInput = document.getElementById('inspection-date')
-  const todayBtn = document.getElementById('today-btn')
+  const dayChips = document.getElementById('day-chips')
   const daySubtitle = document.getElementById('day-subtitle')
   const listStatus = document.getElementById('list-status')
   const listContainer = document.getElementById('inspections-list')
@@ -352,14 +379,55 @@ async function start() {
 
   dateInput.value = todayLocalYmd()
 
-  function showDetailData(item) {
-    detailContainer.replaceChildren(renderDetail(item, showDetailData, loadList))
+  function showDetailData(item, noticeText = '') {
+    detailContainer.replaceChildren(renderDetail(item, showDetailData, loadList, noticeText))
+    window.scrollTo(0, 0)
   }
+
+  // Найближчі дні кнопками (сьогодні і 4 наступні робочі), для решти - календар (AC-8.4)
+  const addDays = (ymd, days) => {
+    const [y, m, d] = ymd.split('-').map(Number)
+    return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
+  }
+  const isWeekend = (ymd) => [0, 6].includes(new Date(`${ymd}T12:00:00Z`).getUTCDay())
+  const weekdayFmt = new Intl.DateTimeFormat('uk-UA', { weekday: 'short', timeZone: 'UTC' })
+  const dayMonthFmt = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+  function renderDayChips() {
+    const today = todayLocalYmd()
+    const days = [today]
+    for (let offset = 1; days.length < 5 && offset < 14; offset++) {
+      const ymd = addDays(today, offset)
+      if (!isWeekend(ymd)) days.push(ymd)
+    }
+    dayChips.replaceChildren(
+      ...days.map((ymd) => {
+        const date = new Date(`${ymd}T12:00:00Z`)
+        const chip = el('button', 'date-chip')
+        chip.type = 'button'
+        chip.dataset.date = ymd
+        chip.append(
+          el('span', 'wd', ymd === today ? 'Сьогодні' : weekdayFmt.format(date)),
+          el('span', 'dm', dayMonthFmt.format(date).replace('.', '')),
+        )
+        chip.setAttribute('aria-pressed', String(ymd === dateInput.value))
+        return chip
+      }),
+    )
+  }
+
+  dayChips.addEventListener('click', (e) => {
+    const chip = e.target instanceof Element ? e.target.closest('.date-chip') : null
+    if (!chip) return
+    dateInput.value = chip.dataset.date
+    loadList()
+  })
 
   async function openDetail(id) {
     listView.hidden = true
     detailView.hidden = false
-    detailContainer.replaceChildren(el('p', 'muted', 'Завантаження…'))
+    detailContainer.replaceChildren(...skeletonCards(2))
+    window.scrollTo(0, 0)
     try {
       const item = await api('GET', `/api/inspector/inspections/${id}`)
       showDetailData(item)
@@ -377,26 +445,35 @@ async function start() {
       ? `На сьогодні (${formatDate(selectedDate)})`
       : `На ${formatDate(selectedDate)}`
 
-    listStatus.textContent = 'Завантаження…'
+    renderDayChips()
+    listStatus.textContent = ''
     listStatus.className = 'muted'
+    listContainer.replaceChildren(...skeletonCards(2))
     try {
       const items = await api('GET', `/api/inspector/inspections?date=${encodeURIComponent(selectedDate)}`)
       listContainer.replaceChildren(...items.map((item) => renderInspectionCard(item, openDetail)))
-      listStatus.textContent = items.length
-        ? ''
-        : isToday
-          ? 'На сьогодні оглядів немає'
-          : 'На обрану дату оглядів немає'
+      if (!items.length) {
+        listContainer.replaceChildren(
+          emptyState(
+            isToday ? 'На сьогодні оглядів немає' : 'На цей день оглядів немає',
+            'Коли диспетчер призначить огляд, він зʼявиться тут.',
+          ),
+        )
+      }
     } catch (err) {
+      listContainer.replaceChildren()
       listStatus.textContent = err.message
       listStatus.className = 'form-error'
     }
   }
 
   dateInput.addEventListener('change', loadList)
-  todayBtn.addEventListener('click', () => {
-    dateInput.value = todayLocalYmd()
-    loadList()
+  dateInput.addEventListener('click', () => {
+    try {
+      dateInput.showPicker()
+    } catch {
+      // старі браузери відкривають календар по іконці
+    }
   })
   backButton.addEventListener('click', loadList)
   await loadList()

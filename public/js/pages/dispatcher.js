@@ -1,6 +1,7 @@
 import { api, clearFieldErrors, showFieldErrors } from '../api.js'
 import { enhanceSelect } from '../select.js'
 import { initStaffPage } from '../staff.js'
+import { emptyState, skeletonCards } from '../ui.js'
 
 const STATUS_LABEL = {
   new: 'Нова',
@@ -59,7 +60,7 @@ function formatRoof(item) {
 function makeBadges(item) {
   const wrap = el('div', 'badges')
   if (item.isUrgent) wrap.append(el('span', 'badge badge-urgent', 'Термінова'))
-  wrap.append(el('span', 'badge', STATUS_LABEL[item.status] ?? item.status))
+  wrap.append(el('span', `badge badge-${item.status}`, STATUS_LABEL[item.status] ?? item.status))
   if (item.missedAt) wrap.append(el('span', 'badge badge-missed', 'Огляд не відбувся'))
   return wrap
 }
@@ -103,7 +104,9 @@ function renderPhotosSection(title, photos) {
 }
 
 function renderRequestCard(item, onOpen) {
-  const card = el('article', `card request-item${item.isUrgent ? ' urgent' : ''}`)
+  // Закриті заявки приглушені: термінова, але вже проведена чи скасована, не тягне на себе увагу
+  const closed = item.status === 'inspected' || item.status === 'cancelled'
+  const card = el('article', `card request-item${item.isUrgent && !closed ? ' urgent' : ''}${closed ? ' closed' : ''}`)
   card.tabIndex = 0
   card.setAttribute('role', 'button')
 
@@ -499,12 +502,15 @@ async function start() {
 
   function showDetailData(req, noticeText = '') {
     detailContainer.replaceChildren(renderDetail(req, inspectors, showDetailData, noticeText))
+    // Повідомлення про дію - угорі картки, тож показуємо її з початку
+    if (noticeText) window.scrollTo(0, 0)
   }
 
   async function openDetail(id) {
     listView.hidden = true
     detailView.hidden = false
-    detailContainer.replaceChildren(el('p', 'muted', 'Завантаження…'))
+    detailContainer.replaceChildren(...skeletonCards(2))
+    window.scrollTo(0, 0)
     try {
       const req = await api('GET', `/api/dispatcher/requests/${id}`)
       showDetailData(req)
@@ -537,14 +543,22 @@ async function start() {
   async function loadList() {
     detailView.hidden = true
     listView.hidden = false
-    listStatus.textContent = 'Завантаження…'
+    listStatus.textContent = ''
     listStatus.className = 'muted'
+    listContainer.replaceChildren(...skeletonCards(3))
     try {
       const query = listQuery()
       const items = await api('GET', `/api/dispatcher/requests${query}`)
       listContainer.replaceChildren(...items.map((item) => renderRequestCard(item, openDetail)))
-      listStatus.textContent = items.length ? '' : query ? 'Немає заявок за цими фільтрами' : 'Заявок поки немає'
+      if (!items.length) {
+        listContainer.replaceChildren(
+          query
+            ? emptyState('Немає заявок за цими фільтрами', 'Спробуйте інший статус чи інспектора.')
+            : emptyState('Заявок поки немає', 'Нові заявки з сайту і за дзвінком зʼявляться тут.'),
+        )
+      }
     } catch (err) {
+      listContainer.replaceChildren()
       listStatus.textContent = err.message
       listStatus.className = 'form-error'
     }

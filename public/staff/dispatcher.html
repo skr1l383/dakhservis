@@ -3,6 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#c2410c">
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ДахСервіс">
   <title>Заявки - ДахСервіс</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
@@ -36,12 +42,12 @@
           </select>
         </div>
       </div>
-      <p id="list-status" class="muted">Завантаження…</p>
+      <p id="list-status" class="muted"></p>
       <div id="requests-list"></div>
     </section>
 
     <section id="detail-view" hidden>
-      <p><button type="button" class="secondary" id="back-to-list">← До списку</button></p>
+      <p><button type="button" class="back-button" id="back-to-list">← До списку</button></p>
       <div id="request-detail"></div>
     </section>
   </main>
