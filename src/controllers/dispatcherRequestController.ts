@@ -2,8 +2,8 @@ import type { Request, Response } from 'express'
 import * as dispatcherRequestService from '../services/dispatcherRequestService.ts'
 import { ok } from './respond.ts'
 
-export function list(_req: Request, res: Response) {
-  ok(res, dispatcherRequestService.listRequests())
+export function list(req: Request, res: Response) {
+  ok(res, dispatcherRequestService.listRequests(req.query))
 }
 
 export function getById(req: Request, res: Response) {

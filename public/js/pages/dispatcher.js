@@ -1,4 +1,5 @@
 import { api, clearFieldErrors, showFieldErrors } from '../api.js'
+import { enhanceSelect } from '../select.js'
 import { initStaffPage } from '../staff.js'
 
 const STATUS_LABEL = {
@@ -198,6 +199,7 @@ function renderAssignmentSection(req, inspectors, onUpdated, noticeText) {
   okMsg.hidden = !noticeText
 
   form.append(inspLabel, select, inspErr, dateLabel, dateInput, dateErr, btnWrap, formErr, okMsg)
+  enhanceSelect(select)
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
@@ -511,21 +513,45 @@ async function start() {
     }
   }
 
+  // T-15: фільтри за статусом (AC-5.5) і за інспектором (AC-5.6). Фільтрує сервер,
+  // сторінка лише передає вибране; порожнє значення - «усі».
+  const statusFilter = document.getElementById('filter-status')
+  const inspectorFilter = document.getElementById('filter-inspector')
+  for (const insp of inspectors) {
+    const opt = document.createElement('option')
+    opt.value = String(insp.id)
+    opt.textContent = insp.name
+    inspectorFilter.append(opt)
+  }
+  enhanceSelect(statusFilter)
+  enhanceSelect(inspectorFilter)
+
+  function listQuery() {
+    const params = new URLSearchParams()
+    if (statusFilter.value) params.set('status', statusFilter.value)
+    if (inspectorFilter.value) params.set('inspectorId', inspectorFilter.value)
+    const query = params.toString()
+    return query ? `?${query}` : ''
+  }
+
   async function loadList() {
     detailView.hidden = true
     listView.hidden = false
     listStatus.textContent = 'Завантаження…'
     listStatus.className = 'muted'
     try {
-      const items = await api('GET', '/api/dispatcher/requests')
+      const query = listQuery()
+      const items = await api('GET', `/api/dispatcher/requests${query}`)
       listContainer.replaceChildren(...items.map((item) => renderRequestCard(item, openDetail)))
-      listStatus.textContent = items.length ? '' : 'Заявок поки немає'
+      listStatus.textContent = items.length ? '' : query ? 'Немає заявок за цими фільтрами' : 'Заявок поки немає'
     } catch (err) {
       listStatus.textContent = err.message
       listStatus.className = 'form-error'
     }
   }
 
+  statusFilter.addEventListener('change', loadList)
+  inspectorFilter.addEventListener('change', loadList)
   backButton.addEventListener('click', loadList)
   await loadList()
 }

@@ -14,7 +14,7 @@ import { findInspectorById } from '../models/userModel.ts'
 import { AppError } from '../utils/AppError.ts'
 import { now } from '../utils/clock.ts'
 import { validateAssignmentBody } from '../validators/assignmentValidators.ts'
-import { parseCancelReason, parseUrgent } from '../validators/dispatcherActionValidators.ts'
+import { parseCancelReason, parseListFilters, parseUrgent } from '../validators/dispatcherActionValidators.ts'
 import { validateInspectionResult } from '../validators/inspectionValidators.ts'
 
 function parseId(raw: string): number {
@@ -54,8 +54,12 @@ function toPhotoDto(photo: PhotoRow) {
   }
 }
 
-export function listRequests() {
-  return listDispatcherRequests().map(toListItem)
+export function listRequests(query: unknown = {}) {
+  const filters = parseListFilters(query)
+  if (filters.inspectorId && !findInspectorById(filters.inspectorId)) {
+    throw AppError.validation([{ field: 'inspectorId', message: 'Оберіть інспектора зі списку' }])
+  }
+  return listDispatcherRequests(filters).map(toListItem)
 }
 
 export function getRequestById(rawId: string) {

@@ -29,15 +29,32 @@ export interface DispatcherRequestRow {
   result_corrected_at: string | null
 }
 
-export function listDispatcherRequests(): DispatcherRequestRow[] {
+export interface DispatcherListFilters {
+  status?: Status
+  inspectorId?: number
+}
+
+/** Список диспетчера; фільтри T-15 необов'язкові і діють разом, порядок той самий (AC-5.2). */
+export function listDispatcherRequests(filters: DispatcherListFilters = {}): DispatcherRequestRow[] {
+  const where: string[] = []
+  const params: (string | number)[] = []
+  if (filters.status) {
+    where.push('r.status = ?')
+    params.push(filters.status)
+  }
+  if (filters.inspectorId) {
+    where.push('r.inspector_id = ?')
+    params.push(filters.inspectorId)
+  }
   return getDb()
     .prepare(
       `SELECT r.*, u.name AS inspector_name
        FROM requests r
        LEFT JOIN users u ON u.id = r.inspector_id
+       ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
        ORDER BY r.is_urgent DESC, r.created_at ASC, r.id ASC`,
     )
-    .all() as unknown as DispatcherRequestRow[]
+    .all(...params) as unknown as DispatcherRequestRow[]
 }
 
 export function findDispatcherRequestById(id: number): DispatcherRequestRow | undefined {

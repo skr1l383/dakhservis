@@ -18,6 +18,24 @@
         <h1>Заявки</h1>
         <a class="button" href="/staff/new-request.html">+ Нова заявка за дзвінком</a>
       </div>
+      <div class="filters" role="group" aria-label="Фільтри списку заявок">
+        <div>
+          <label for="filter-status">Статус</label>
+          <select id="filter-status" data-allow-empty>
+            <option value="">Усі статуси</option>
+            <option value="new">Нова</option>
+            <option value="assigned">Призначена</option>
+            <option value="inspected">Огляд проведено</option>
+            <option value="cancelled">Скасована</option>
+          </select>
+        </div>
+        <div>
+          <label for="filter-inspector">Інспектор</label>
+          <select id="filter-inspector" data-allow-empty>
+            <option value="">Усі інспектори</option>
+          </select>
+        </div>
+      </div>
       <p id="list-status" class="muted">Завантаження…</p>
       <div id="requests-list"></div>
     </section>
