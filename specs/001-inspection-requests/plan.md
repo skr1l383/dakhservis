@@ -203,7 +203,7 @@ POST /api/requests/cancel, тіло `{ "number", "phone" }` з тими сами
 | PUT /api/dispatcher/requests/:id/assignment | `{ inspectorId, date }` | AC-6.1 – AC-6.7, AC-10.3 |
 | POST /api/dispatcher/requests/:id/cancel | `{ reason }`: причина обов'язкова, до 500 символів (порожня → 400 з полем `reason`); лише `new` і `assigned`, інакше 409 `WRONG_STATUS`; той самий одним-`UPDATE`-скасувальник, що й у клієнта (T-06), тож інспектор і дата прибираються; відповідь - картка заявки | AC-7.1 – AC-7.3 |
 | PUT /api/dispatcher/requests/:id/urgent | `{ urgent: true \| false }` (інше → 400 з полем `urgent`); у спеці немає обмеження за статусом, тож дозволено в будь-якому; відповідь - картка заявки | AC-7.4, AC-7.5 |
-| PUT /api/dispatcher/requests/:id/result | `{ needsRepair, comment }` | AC-11.2, AC-11.3 |
+| PUT /api/dispatcher/requests/:id/result | `{ needsRepair, comment }` з тими самими правилами, що в інспектора (висновок обов'язковий, коментар обов'язковий при «потрібен ремонт», до 2000 символів); лише в `inspected`, інакше 409 `WRONG_STATUS`; фото не змінюються (Р-9); ставиться `result_corrected_at`, `result_at` лишається часом огляду; відповідь - картка заявки | AC-11.2, AC-11.3 |
 
 ### Інспектор (роль `inspector`)
 
